@@ -25,10 +25,16 @@ export OPENAI_API_KEY=sk-...
 npm run dev
 ```
 
+## Authentication
+
+- Public marketing pages (`/pt`, `/en`, …) stay open.
+- `/studio` and `POST /api/generate` require a signed-in Cursor viewer (private or team app visibility).
+- Locally, `cursor/identity.dev.ts` simulates a signed-in editor so Studio works on the dev server.
+
 ## Handing off to the customer
 
-1. Share the published app (private) or deploy this repo.
-2. They open `/studio`, describe changes in chat, preview live.
+1. Publish as **private** or **team** so only invited people can open Studio.
+2. They sign in with Cursor, open `/studio`, describe changes in chat, preview live.
 3. Use **Export JSON** and replace `content/site.json` for permanent updates, then republish.
 
 ## Scripts

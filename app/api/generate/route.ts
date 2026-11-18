@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { requireIdentity } from "../../../cursor/identity";
 import { mockEditContent } from "@/lib/mock-generate";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
 import { getDefaultContent } from "@/lib/site-content";
@@ -83,6 +84,15 @@ async function generateWithOpenAI(
 }
 
 export async function POST(request: Request) {
+  const identity = await requireIdentity(request);
+  if (identity instanceof Response) return identity;
+  if (identity.kind !== "person") {
+    return Response.json(
+      { error: "Only signed-in people can edit the site" },
+      { status: 403, headers: { "cache-control": "private, no-store" } }
+    );
+  }
+
   const rawBody = await request.text();
   if (rawBody.length > MAX_BODY_BYTES) {
     return Response.json(

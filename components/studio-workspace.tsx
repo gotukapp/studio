@@ -16,7 +16,11 @@ function createId() {
   return `msg-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function StudioInner() {
+function StudioInner({
+  viewer,
+}: {
+  viewer: { name: string; email: string };
+}) {
   const { content, setContent, resetContent, hasOverride } = useSiteContent();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -111,7 +115,9 @@ function StudioInner() {
             GoTuk Studio
           </p>
           <p className="text-[11px] text-black/55">
-            Edita o site do cliente por chat · alterações ficam neste browser
+            Signed in as {viewer.name}
+            {viewer.email ? ` · ${viewer.email}` : ""} · edits stay in this
+            browser
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -167,10 +173,14 @@ function StudioInner() {
   );
 }
 
-export function StudioWorkspace() {
+export function StudioWorkspace({
+  viewer,
+}: {
+  viewer: { name: string; email: string };
+}) {
   return (
     <ContentProvider initial={getDefaultContent()}>
-      <StudioInner />
+      <StudioInner viewer={viewer} />
     </ContentProvider>
   );
 }
