@@ -1,7 +1,8 @@
 import OpenAI from "openai";
-import { requireIdentity } from "../../../cursor/identity";
+import { requireSessionUser } from "@/lib/auth";
 import { mockEditContent } from "@/lib/mock-generate";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { getDefaultContent } from "@/lib/site-content";
 import type { SiteContent } from "@/lib/site-types";
 
@@ -73,9 +74,7 @@ async function generateWithOpenAI(
   };
 
   return {
-    content: looksLikeSiteContent(parsed.content)
-      ? parsed.content
-      : current,
+    content: looksLikeSiteContent(parsed.content) ? parsed.content : current,
     assistantMessage:
       parsed.assistantMessage?.trim() ||
       "Atualizei o conteúdo do site com base no teu pedido.",
@@ -84,12 +83,20 @@ async function generateWithOpenAI(
 }
 
 export async function POST(request: Request) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
-  if (identity.kind !== "person") {
+  const user = await requireSessionUser(request);
+  if (user instanceof Response) return user;
+
+  const limited = checkRateLimit(`generate:${user.id}`);
+  if (!limited.ok) {
     return Response.json(
-      { error: "Only signed-in people can edit the site" },
-      { status: 403, headers: { "cache-control": "private, no-store" } }
+      { error: "Too many requests. Try again shortly." },
+      {
+        status: 429,
+        headers: {
+          "retry-after": String(limited.retryAfterSec),
+          "cache-control": "private, no-store",
+        },
+      }
     );
   }
 
@@ -142,11 +149,15 @@ export async function POST(request: Request) {
   try {
     if (process.env.OPENAI_API_KEY) {
       const result = await generateWithOpenAI(body.messages, current);
-      return Response.json(result);
+      return Response.json(result, {
+        headers: { "cache-control": "private, no-store" },
+      });
     }
   } catch (error) {
     console.error("OpenAI generate failed, falling back to mock", error);
   }
 
-  return Response.json(mockEditContent(latest, current));
+  return Response.json(mockEditContent(latest, current), {
+    headers: { "cache-control": "private, no-store" },
+  });
 }

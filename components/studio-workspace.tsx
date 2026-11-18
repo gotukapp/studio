@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { ChatPanel } from "@/components/chat-panel";
 import { ContentProvider, useSiteContent } from "@/components/site/content-provider";
@@ -21,6 +22,7 @@ function StudioInner({
 }: {
   viewer: { name: string; email: string };
 }) {
+  const router = useRouter();
   const { content, setContent, resetContent, hasOverride } = useSiteContent();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -146,10 +148,20 @@ function StudioInner({
           ) : null}
           <Link
             href="/pt"
-            className="rounded-full bg-[#1a1a1a] px-3 py-1.5 text-xs font-medium text-white"
+            className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium"
           >
             Ver site
           </Link>
+          <button
+            type="button"
+            onClick={async () => {
+              await fetch("/api/auth/logout", { method: "POST" });
+              router.refresh();
+            }}
+            className="rounded-full bg-[#1a1a1a] px-3 py-1.5 text-xs font-medium text-white"
+          >
+            Sign out
+          </button>
         </div>
       </header>
 

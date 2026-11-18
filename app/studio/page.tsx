@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { Suspense } from "react";
-import { StudioSignedOut } from "@/components/studio-auth-gate";
+import { StudioLoginForm } from "@/components/studio-login-form";
 import { StudioWorkspace } from "@/components/studio-workspace";
-import { getIdentity } from "../../cursor/identity";
+import { readSessionUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Studio",
@@ -11,14 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default async function StudioPage() {
-  const identity = await getIdentity(await headers());
+  const user = await readSessionUser();
 
-  if (!identity.verified || identity.kind !== "person") {
-    return (
-      <StudioSignedOut
-        reason={identity.verified ? "key_not_allowed" : identity.reason}
-      />
-    );
+  if (!user) {
+    return <StudioLoginForm />;
   }
 
   return (
@@ -31,8 +26,8 @@ export default async function StudioPage() {
     >
       <StudioWorkspace
         viewer={{
-          name: identity.name || "GoTuk editor",
-          email: identity.email,
+          name: user.name || "GoTuk editor",
+          email: user.email,
         }}
       />
     </Suspense>
