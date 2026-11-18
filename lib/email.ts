@@ -1,0 +1,56 @@
+type SendEmailInput = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+};
+
+export async function sendEmail(input: SendEmailInput): Promise<{
+  sent: boolean;
+  provider: "resend" | "dev";
+}> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from =
+    process.env.EMAIL_FROM?.trim() || "GoTuk Studio <onboarding@resend.dev>";
+
+  if (!apiKey) {
+    console.info(
+      `[email:dev] to=${input.to} subject=${input.subject}\n${input.text}`
+    );
+    return { sent: false, provider: "dev" };
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [input.to],
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Email send failed: ${detail.slice(0, 200)}`);
+  }
+
+  return { sent: true, provider: "resend" };
+}
+
+export function appOriginFromRequest(request: Request) {
+  const configured = process.env.APP_URL?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+
+  const host =
+    request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") || "http";
+  if (host) return `${proto}://${host}`;
+
+  return "http://127.0.0.1:3417";
+}

@@ -6,11 +6,13 @@ import {
   allowedEmailDomainsLabel,
 } from "@/lib/auth-shared";
 import { sql } from "@/lib/db";
+import { appOriginFromRequest, sendEmail } from "@/lib/email";
 
 export { ALLOWED_EMAIL_DOMAINS, allowedEmailDomainsLabel };
 
 const COOKIE_NAME = "gotuk_studio_session";
 const SESSION_DAYS = 14;
+const VERIFY_HOURS = 24;
 
 export type StudioUser = {
   id: string;
@@ -23,6 +25,7 @@ type UserRow = {
   email: string;
   password_hash: string;
   name: string;
+  email_verified: boolean;
 };
 
 /** Ephemeral local-only secret — never a fixed published string. */
@@ -62,21 +65,6 @@ export function isAllowedEmail(email: string) {
   );
 }
 
-export function assertRegistrationAllowed(inviteCode?: string) {
-  const required = process.env.STUDIO_INVITE_CODE?.trim();
-  if (required) {
-    if (!inviteCode || inviteCode !== required) {
-      throw new Error("Invalid invite code");
-    }
-    return;
-  }
-  if (isPublishedRuntime()) {
-    throw new Error(
-      "Registration is closed. Ask an admin for an invite code."
-    );
-  }
-}
-
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const hash = scryptSync(password, salt, 64).toString("hex");
@@ -94,7 +82,7 @@ export function verifyPassword(password: string, stored: string) {
 
 export async function findUserByEmail(email: string) {
   const rows = await sql<UserRow>(
-    "select id, email, password_hash, name from users where email = $1 limit 1",
+    "select id, email, password_hash, name, email_verified from users where email = $1 limit 1",
     [normalizeEmail(email)]
   );
   return rows[0] ?? null;
@@ -104,7 +92,6 @@ export async function createUser(input: {
   email: string;
   password: string;
   name?: string;
-  inviteCode?: string;
 }) {
   const email = normalizeEmail(input.email);
   if (!isAllowedEmail(email)) {
@@ -112,7 +99,6 @@ export async function createUser(input: {
       `Only ${allowedEmailDomainsLabel()} emails can register`
     );
   }
-  assertRegistrationAllowed(input.inviteCode);
   if (input.password.length < 8) {
     throw new Error("Password must be at least 8 characters");
   }
@@ -131,10 +117,71 @@ export async function createUser(input: {
       .replace(/[._-]+/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
   await sql(
-    "insert into users (id, email, password_hash, name) values ($1, $2, $3, $4)",
+    "insert into users (id, email, password_hash, name, email_verified) values ($1, $2, $3, $4, false)",
     [id, email, hashPassword(input.password), name]
   );
   return { id, email, name } satisfies StudioUser;
+}
+
+export async function createEmailVerificationToken(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + VERIFY_HOURS * 60 * 60 * 1000);
+  await sql("delete from email_verification_tokens where user_id = $1", [
+    userId,
+  ]);
+  await sql(
+    "insert into email_verification_tokens (token, user_id, expires_at) values ($1, $2, $3)",
+    [token, userId, expiresAt.toISOString()]
+  );
+  return token;
+}
+
+export async function sendVerificationEmail(input: {
+  request: Request;
+  user: StudioUser;
+  token: string;
+}) {
+  const origin = appOriginFromRequest(input.request);
+  const verifyUrl = `${origin}/admin/verify?token=${encodeURIComponent(input.token)}`;
+  const result = await sendEmail({
+    to: input.user.email,
+    subject: "Confirm your GoTuk Studio account",
+    text: `Confirm your Studio account:\n\n${verifyUrl}\n\nThis link expires in ${VERIFY_HOURS} hours.`,
+    html: `<p>Confirm your GoTuk Studio account:</p><p><a href="${verifyUrl}">${verifyUrl}</a></p><p>This link expires in ${VERIFY_HOURS} hours.</p>`,
+  });
+  return { ...result, verifyUrl };
+}
+
+export async function verifyEmailToken(token: string) {
+  const rows = await sql<{ user_id: string; expires_at: string }>(
+    "select user_id, expires_at from email_verification_tokens where token = $1 limit 1",
+    [token]
+  );
+  const row = rows[0];
+  if (!row) throw new Error("Invalid or expired verification link");
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    await sql("delete from email_verification_tokens where token = $1", [token]);
+    throw new Error("Invalid or expired verification link");
+  }
+
+  await sql("update users set email_verified = true where id = $1", [
+    row.user_id,
+  ]);
+  await sql("delete from email_verification_tokens where user_id = $1", [
+    row.user_id,
+  ]);
+
+  const users = await sql<UserRow>(
+    "select id, email, password_hash, name, email_verified from users where id = $1 limit 1",
+    [row.user_id]
+  );
+  const user = users[0];
+  if (!user) throw new Error("Account not found");
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+  } satisfies StudioUser;
 }
 
 export async function createSessionToken(user: StudioUser) {

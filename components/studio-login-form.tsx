@@ -15,14 +15,17 @@ export function StudioLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [devVerifyUrl, setDevVerifyUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setLoading(true);
     setError(null);
+    setNotice(null);
+    setDevVerifyUrl(null);
     try {
       const response = await fetch(
         mode === "login" ? "/api/auth/login" : "/api/auth/register",
@@ -30,15 +33,26 @@ export function StudioLoginForm() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            mode === "login"
-              ? { email, password }
-              : { email, password, name, inviteCode }
+            mode === "login" ? { email, password } : { email, password, name }
           ),
         }
       );
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        message?: string;
+        verificationUrl?: string;
+      };
       if (!response.ok) {
         throw new Error(data.error || "Authentication failed");
+      }
+      if (mode === "register") {
+        setNotice(
+          data.message ||
+            "Check your email for a confirmation link before signing in."
+        );
+        setDevVerifyUrl(data.verificationUrl || null);
+        setMode("login");
+        return;
       }
       router.refresh();
     } catch (err) {
@@ -56,8 +70,8 @@ export function StudioLoginForm() {
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#4b5563]">
           Sign in with a work email ending in{" "}
-          <strong>{allowedEmailDomainsLabel()}</strong>. Only those accounts can
-          edit the site.
+          <strong>{allowedEmailDomainsLabel()}</strong>. New accounts must
+          confirm the email we send.
         </p>
 
         <div className="mt-5 flex gap-2 rounded-full bg-[#f3f1ea] p-1">
@@ -121,17 +135,18 @@ export function StudioLoginForm() {
               }
             />
           </label>
-          {mode === "register" ? (
-            <label className="block text-sm">
-              <span className="mb-1.5 block text-[#4b5563]">Invite code</span>
-              <input
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value)}
-                className="w-full rounded-xl border border-black/10 px-3 py-2.5 outline-none focus:border-[#F5C518]"
-                placeholder="Required on the live app"
-                autoComplete="one-time-code"
-              />
-            </label>
+          {notice ? (
+            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+              {notice}
+            </p>
+          ) : null}
+          {devVerifyUrl ? (
+            <p className="break-all rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Dev verification link:{" "}
+              <a className="underline" href={devVerifyUrl}>
+                {devVerifyUrl}
+              </a>
+            </p>
           ) : null}
           {error ? (
             <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">

@@ -1,10 +1,10 @@
 import {
   allowedEmailDomainsLabel,
   clientIp,
-  createSessionToken,
+  createEmailVerificationToken,
   createUser,
   isAllowedEmail,
-  setSessionCookie,
+  sendVerificationEmail,
 } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -20,18 +20,12 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: {
-    email?: string;
-    password?: string;
-    name?: string;
-    inviteCode?: string;
-  };
+  let body: { email?: string; password?: string; name?: string };
   try {
     body = (await request.json()) as {
       email?: string;
       password?: string;
       name?: string;
-      inviteCode?: string;
     };
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
@@ -59,12 +53,24 @@ export async function POST(request: Request) {
       email,
       password,
       name: body.name,
-      inviteCode: body.inviteCode,
     });
-    const token = await createSessionToken(user);
-    await setSessionCookie(token);
+    const token = await createEmailVerificationToken(user.id);
+    const delivery = await sendVerificationEmail({
+      request,
+      user,
+      token,
+    });
+
     return Response.json(
-      { user },
+      {
+        ok: true,
+        message:
+          "Check your email for a confirmation link before signing in.",
+        // Local/dev only when Resend is not configured
+        ...(delivery.provider === "dev"
+          ? { verificationUrl: delivery.verifyUrl }
+          : {}),
+      },
       { headers: { "cache-control": "private, no-store" } }
     );
   } catch (error) {

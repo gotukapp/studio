@@ -52,6 +52,15 @@ export async function POST(request: Request) {
       { status: 401 }
     );
   }
+  if (!row.email_verified) {
+    return Response.json(
+      {
+        error:
+          "Confirm your email first. Check your inbox for the verification link.",
+      },
+      { status: 403 }
+    );
+  }
 
   const user = { id: row.id, email: row.email, name: row.name };
   const token = await createSessionToken(user);
