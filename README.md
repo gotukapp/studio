@@ -25,17 +25,29 @@ export OPENAI_API_KEY=sk-...
 npm run dev
 ```
 
+## Domain (`gotuk.pt`)
+
+Canonical SEO URLs are locked to **https://gotuk.pt** (`lib/site-url.ts`).
+
+Cursor Apps hosting only provides a `*.apps.grok.bot` subdomain — it cannot attach your DNS. To serve the site on **gotuk.pt**:
+
+1. Deploy this repo to a host that supports custom domains (recommended: [Vercel](https://vercel.com) for Next.js).
+2. In the host dashboard, add domain `gotuk.pt` (and `www.gotuk.pt` if needed).
+3. At your DNS provider, create the records the host shows (usually a CNAME for `www` and either A/ALIAS or CNAME for apex).
+4. Set the host secret `OPENAI_API_KEY` for Studio AI edits.
+5. Keep Studio behind auth on that host (Cursor identity only works on Cursor-hosted private/team apps — for Vercel you’ll want a separate auth approach, or keep Studio on the Cursor app and the public site on `gotuk.pt`).
+
 ## Authentication
 
 - Public marketing pages (`/pt`, `/en`, …) stay open.
-- `/studio` and `POST /api/generate` require a signed-in Cursor viewer (private or team app visibility).
+- On the **Cursor-hosted** app: `/studio` and `POST /api/generate` require a signed-in Cursor viewer (private or team visibility).
 - Locally, `cursor/identity.dev.ts` simulates a signed-in editor so Studio works on the dev server.
 
 ## Handing off to the customer
 
-1. Publish as **private** or **team** so only invited people can open Studio.
-2. They sign in with Cursor, open `/studio`, describe changes in chat, preview live.
-3. Use **Export JSON** and replace `content/site.json` for permanent updates, then republish.
+1. Public site on **gotuk.pt** via your host + DNS.
+2. Editors use `/studio` (Cursor private/team app, or auth on your host).
+3. Use **Export JSON** and replace `content/site.json` for permanent updates, then redeploy.
 
 ## Scripts
 

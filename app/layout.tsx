@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { getDefaultContent } from "@/lib/site-content";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -16,9 +17,7 @@ const display = Bricolage_Grotesque({
 const content = getDefaultContent();
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://gotuk.pt"
-  ),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: content.seo.pt.title,
     template: `%s · ${content.brand.name}`,
@@ -29,6 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: content.brand.name,
+    url: SITE_URL,
   },
 };
 

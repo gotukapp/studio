@@ -1,7 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://gotuk.pt";
+import { SITE_URL } from "@/lib/site-url";
 
 const routes = [
   { pt: "/pt", en: "/en" },
@@ -17,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: `${SITE_URL}${route.pt}`,
       lastModified: now,
-      changeFrequency: "weekly",
+      changeFrequency: "weekly" as const,
       priority: route.pt === "/pt" ? 1 : 0.8,
       alternates: {
         languages: {
@@ -29,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: `${SITE_URL}${route.en}`,
       lastModified: now,
-      changeFrequency: "weekly",
+      changeFrequency: "weekly" as const,
       priority: route.en === "/en" ? 0.9 : 0.7,
       alternates: {
         languages: {

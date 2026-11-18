@@ -1,14 +1,8 @@
 import type { Metadata } from "next";
+import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 import type { Locale, SiteContent } from "@/lib/site-types";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-  "https://gotuk.pt";
-
-export function absoluteUrl(path: string) {
-  if (path.startsWith("http")) return path;
-  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
-}
+export { absoluteUrl, SITE_URL };
 
 export function buildPageMetadata({
   locale,
@@ -31,6 +25,7 @@ export function buildPageMetadata({
     title,
     description,
     keywords: content.seo[locale].keywords,
+    metadataBase: new URL(SITE_URL),
     alternates: {
       canonical: url,
       languages: {
