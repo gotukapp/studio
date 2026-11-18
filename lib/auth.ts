@@ -1,10 +1,14 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
-import { ALLOWED_EMAIL_DOMAIN } from "@/lib/auth-shared";
+import {
+  ALLOWED_EMAIL_DOMAINS,
+  allowedEmailDomainsLabel,
+} from "@/lib/auth-shared";
 import { sql } from "@/lib/db";
 
-export { ALLOWED_EMAIL_DOMAIN };
+export { ALLOWED_EMAIL_DOMAINS, allowedEmailDomainsLabel };
+
 const COOKIE_NAME = "gotuk_studio_session";
 const SESSION_DAYS = 14;
 
@@ -21,11 +25,26 @@ type UserRow = {
   name: string;
 };
 
+/** Ephemeral local-only secret — never a fixed published string. */
+let localDevSecret: string | undefined;
+
+function isPublishedRuntime() {
+  return (
+    Boolean(process.env.CURSOR_APP_ID?.trim()) ||
+    process.env.NODE_ENV === "production"
+  );
+}
+
 function sessionSecret() {
   const fromEnv = process.env.SESSION_SECRET?.trim();
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
-  // Local/dev fallback only — published app should set SESSION_SECRET.
-  return "gotuk-local-dev-session-secret";
+  if (isPublishedRuntime()) {
+    throw new Error(
+      "SESSION_SECRET must be set to a strong value (16+ characters)"
+    );
+  }
+  localDevSecret ??= randomBytes(32).toString("base64url");
+  return localDevSecret;
 }
 
 function secretKey() {
@@ -38,7 +57,24 @@ export function normalizeEmail(email: string) {
 
 export function isAllowedEmail(email: string) {
   const normalized = normalizeEmail(email);
-  return normalized.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`);
+  return ALLOWED_EMAIL_DOMAINS.some((domain) =>
+    normalized.endsWith(`@${domain}`)
+  );
+}
+
+export function assertRegistrationAllowed(inviteCode?: string) {
+  const required = process.env.STUDIO_INVITE_CODE?.trim();
+  if (required) {
+    if (!inviteCode || inviteCode !== required) {
+      throw new Error("Invalid invite code");
+    }
+    return;
+  }
+  if (isPublishedRuntime()) {
+    throw new Error(
+      "Registration is closed. Ask an admin for an invite code."
+    );
+  }
 }
 
 export function hashPassword(password: string) {
@@ -68,11 +104,15 @@ export async function createUser(input: {
   email: string;
   password: string;
   name?: string;
+  inviteCode?: string;
 }) {
   const email = normalizeEmail(input.email);
   if (!isAllowedEmail(email)) {
-    throw new Error(`Only @${ALLOWED_EMAIL_DOMAIN} emails can register`);
+    throw new Error(
+      `Only ${allowedEmailDomainsLabel()} emails can register`
+    );
   }
+  assertRegistrationAllowed(input.inviteCode);
   if (input.password.length < 8) {
     throw new Error("Password must be at least 8 characters");
   }
@@ -86,7 +126,10 @@ export async function createUser(input: {
     .slice(0, 24);
   const name =
     input.name?.trim() ||
-    email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    email
+      .split("@")[0]
+      .replace(/[._-]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
   await sql(
     "insert into users (id, email, password_hash, name) values ($1, $2, $3, $4)",
     [id, email, hashPassword(input.password), name]
@@ -173,4 +216,10 @@ export async function requireSessionUser(
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   return user;
+}
+
+export function clientIp(request: Request) {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip") || "unknown";
 }

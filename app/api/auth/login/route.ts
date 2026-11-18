@@ -1,12 +1,26 @@
 import {
+  allowedEmailDomainsLabel,
+  clientIp,
   createSessionToken,
   findUserByEmail,
   isAllowedEmail,
   setSessionCookie,
   verifyPassword,
 } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const limited = checkRateLimit(`auth-login:${clientIp(request)}`, 12);
+  if (!limited.ok) {
+    return Response.json(
+      { error: "Too many attempts. Try again shortly." },
+      {
+        status: 429,
+        headers: { "retry-after": String(limited.retryAfterSec) },
+      }
+    );
+  }
+
   let body: { email?: string; password?: string };
   try {
     body = (await request.json()) as { email?: string; password?: string };
@@ -24,7 +38,9 @@ export async function POST(request: Request) {
   }
   if (!isAllowedEmail(email)) {
     return Response.json(
-      { error: "Only @gotuk.pt email accounts can sign in" },
+      {
+        error: `Only ${allowedEmailDomainsLabel()} email accounts can sign in`,
+      },
       { status: 403 }
     );
   }

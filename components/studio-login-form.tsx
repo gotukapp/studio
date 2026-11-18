@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { ALLOWED_EMAIL_DOMAIN } from "@/lib/auth-shared";
+import {
+  ALLOWED_EMAIL_DOMAINS,
+  allowedEmailDomainsLabel,
+} from "@/lib/auth-shared";
 
 export function StudioLoginForm() {
   const router = useRouter();
@@ -12,6 +15,7 @@ export function StudioLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -26,7 +30,9 @@ export function StudioLoginForm() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            mode === "login" ? { email, password } : { email, password, name }
+            mode === "login"
+              ? { email, password }
+              : { email, password, name, inviteCode }
           ),
         }
       );
@@ -49,8 +55,9 @@ export function StudioLoginForm() {
           GoTuk Studio
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#4b5563]">
-          Sign in with your <strong>@{ALLOWED_EMAIL_DOMAIN}</strong> work email.
-          Only GoTuk accounts can edit the site.
+          Sign in with a work email ending in{" "}
+          <strong>{allowedEmailDomainsLabel()}</strong>. Only those accounts can
+          edit the site.
         </p>
 
         <div className="mt-5 flex gap-2 rounded-full bg-[#f3f1ea] p-1">
@@ -95,7 +102,7 @@ export function StudioLoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-xl border border-black/10 px-3 py-2.5 outline-none focus:border-[#F5C518]"
-              placeholder={`you@${ALLOWED_EMAIL_DOMAIN}`}
+              placeholder={`you@${ALLOWED_EMAIL_DOMAINS[0]}`}
               autoComplete="email"
             />
           </label>
@@ -114,6 +121,18 @@ export function StudioLoginForm() {
               }
             />
           </label>
+          {mode === "register" ? (
+            <label className="block text-sm">
+              <span className="mb-1.5 block text-[#4b5563]">Invite code</span>
+              <input
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                className="w-full rounded-xl border border-black/10 px-3 py-2.5 outline-none focus:border-[#F5C518]"
+                placeholder="Required on the live app"
+                autoComplete="one-time-code"
+              />
+            </label>
+          ) : null}
           {error ? (
             <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}

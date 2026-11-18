@@ -20,20 +20,22 @@ env -u DATABASE_URL npm run dev
 
 Open [http://localhost:3417/pt](http://localhost:3417/pt) for the site, or [http://localhost:3417/studio](http://localhost:3417/studio) for the editor.
 
-Create an account with any `@gotuk.pt` email (e.g. `editor@gotuk.pt`).
+Create an account with a `@gotuk.pt` or `@frotaweb.com` email (local register needs no invite).
 
 ## Secrets
 
 - `OPENAI_API_KEY` — optional; enables live AI edits
-- `SESSION_SECRET` — required in production for signed studio sessions (16+ chars)
+- `SESSION_SECRET` — required on the published app for signed studio sessions (16+ chars)
+- `STUDIO_INVITE_CODE` — required on the published app to create new Studio accounts
 - `DATABASE_URL` — set automatically on Cursor publish when the app declares Postgres
 
 ## Authentication
 
 - Public marketing pages stay open.
-- Studio: register/sign-in with email ending in `@gotuk.pt` + password (min 8 chars).
-- Generate API requires a valid studio session and is rate-limited per user.
-- For the Cursor-hosted app, set visibility to **public** so visitors are not forced through Cursor sign-in; Studio still requires a GoTuk account.
+- Studio: sign-in/register with `@gotuk.pt` or `@frotaweb.com` + password (min 8 chars).
+- Live registration also needs `STUDIO_INVITE_CODE`.
+- Login, register, and generate are rate-limited.
+- For the Cursor-hosted app, set visibility to **public** so visitors are not forced through Cursor sign-in; Studio still requires an allowed work email.
 
 ## Domain (`gotuk.pt`)
 
