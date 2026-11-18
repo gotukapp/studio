@@ -1,0 +1,315 @@
+{
+  "brand": {
+    "name": "GoTuk",
+    "tagline": {
+      "pt": "Mobilidade tuk-tuk a pedido em Lisboa",
+      "en": "On-demand tuk-tuk mobility in Lisbon"
+    },
+    "email": "suporte@gotuk.pt",
+    "whatsapp": "+351 917 773 031",
+    "whatsappHref": "https://wa.me/351917773031",
+    "appStoreUrl": "https://apps.apple.com/",
+    "playStoreUrl": "https://play.google.com/store",
+    "partnerName": "Associação Nacional de Condutores de Animação Turística"
+  },
+  "seo": {
+    "pt": {
+      "title": "GoTuk — Andar ou conduzir Tuk-Tuks em Lisboa",
+      "description": "Reserva passeios de tuk-tuk em Lisboa com guias locais. GoNow no momento ou Book Tour com antecedência. App de mobilidade a pedido.",
+      "keywords": ["tuk-tuk Lisboa", "GoTuk", "passeios Lisboa", "mobilidade turística", "guias locais"]
+    },
+    "en": {
+      "title": "GoTuk — Ride or Drive Tuk-Tuks in Lisbon",
+      "description": "Book tuk-tuk rides in Lisbon with local guides. GoNow same-day or Book Tour ahead. On-demand mobility app.",
+      "keywords": ["tuk-tuk Lisbon", "GoTuk", "Lisbon tours", "local guides", "mobility app"]
+    }
+  },
+  "nav": {
+    "pt": [
+      { "href": "/pt", "label": "Início" },
+      { "href": "/pt/gotukers", "label": "GoTukers" },
+      { "href": "/pt/guias", "label": "Guias" },
+      { "href": "/pt/sobre", "label": "Sobre" },
+      { "href": "/pt/contacto", "label": "Contacto" }
+    ],
+    "en": [
+      { "href": "/en", "label": "Home" },
+      { "href": "/en/gotukers", "label": "GoTukers" },
+      { "href": "/en/guides", "label": "Guides" },
+      { "href": "/en/about", "label": "About" },
+      { "href": "/en/contact", "label": "Contact" }
+    ]
+  },
+  "home": {
+    "pt": {
+      "heroEyebrow": "Lisboa · mobilidade a pedido",
+      "heroTitle": "Vive a cidade com a GoTuk",
+      "heroSubtitle": "Descobre cada canto da cidade a bordo de um tuk-tuk, com praticidade, segurança e guias locais apaixonados.",
+      "heroSupport": "Preços transparentes e experiências autênticas. A tua aventura começa aqui — tudo ao alcance de um clique.",
+      "primaryCta": "Sou GoTuker",
+      "primaryHref": "/pt/gotukers",
+      "secondaryCta": "Sou Guia",
+      "secondaryHref": "/pt/guias",
+      "whyTitle": "Por que escolher a GoTuk?",
+      "whyItems": [
+        {
+          "title": "Reservas fáceis",
+          "body": "Agenda a tua viagem em poucos cliques — GoNow no próprio dia ou Book Tour para datas futuras."
+        },
+        {
+          "title": "Guias locais experientes",
+          "body": "Explora Lisboa com quem realmente conhece a cidade e a conta com paixão."
+        },
+        {
+          "title": "Segurança e apoio",
+          "body": "Tudo o que precisas para te sentires confiante — suporte dedicado em cada etapa."
+        }
+      ],
+      "aboutTitle": "A GoTuk",
+      "aboutBody": "A GoTuk combina tradição e tecnologia para uma experiência única de mobilidade urbana. Os passageiros reservam passeios inesquecíveis; os guias encontram uma plataforma eficiente para fazer crescer o negócio."
+    },
+    "en": {
+      "heroEyebrow": "Lisbon · on-demand mobility",
+      "heroTitle": "Let's GoTuk the city",
+      "heroSubtitle": "Discover every corner of the city aboard a tuk-tuk, with convenience, safety, and passionate local guides.",
+      "heroSupport": "Transparent prices and authentic experiences. Your adventure starts here — all at the click of a button.",
+      "primaryCta": "I'm a GoTuker",
+      "primaryHref": "/en/gotukers",
+      "secondaryCta": "I'm a Guide",
+      "secondaryHref": "/en/guides",
+      "whyTitle": "Why choose GoTuk?",
+      "whyItems": [
+        {
+          "title": "Easy bookings",
+          "body": "Schedule in a few clicks — GoNow for same-day trips or Book Tour for future dates."
+        },
+        {
+          "title": "Experienced local guides",
+          "body": "Explore Lisbon with someone who truly knows the city."
+        },
+        {
+          "title": "Safety & support",
+          "body": "Everything you need to feel confident and secure on every ride."
+        }
+      ],
+      "aboutTitle": "GoTuk",
+      "aboutBody": "GoTuk combines tradition and technology for a unique urban mobility experience. Passengers book unforgettable tuk-tuk rides; drivers grow their business with continuous support and intuitive tools."
+    }
+  },
+  "gotukers": {
+    "pt": {
+      "seoTitle": "GoTukers — Reserva o teu tuk-tuk em Lisboa",
+      "seoDescription": "Descobre Lisboa de forma simples, segura e divertida. GoNow ou Book Tour com guias locais multilingues.",
+      "heroTitle": "Descobre a cidade de forma simples, segura e divertida",
+      "heroSubtitle": "Com a nossa app de tuk-tuk, tens à distância de um clique uma experiência única — guias qualificados, preços transparentes e mobilidade amiga do ambiente.",
+      "optionsTitle": "Escolhe a opção que melhor se adapta",
+      "options": [
+        {
+          "title": "GoNow",
+          "body": "Chama o teu tuk-tuk quando quiseres. Sem reservas, sem esperas — disponível quando precisas."
+        },
+        {
+          "title": "Book Tour",
+          "body": "Reserva com antecedência, prepara o passeio com tempo e desfruta da cidade sem pressas."
+        }
+      ],
+      "stepsTitle": "Como funciona",
+      "steps": [
+        "Escolhe o percurso, o dia e a hora",
+        "Indica o número de pessoas",
+        "Seleciona o ponto de recolha em zona central",
+        "Escolhe o idioma do guia"
+      ],
+      "highlightsTitle": "Destaques para GoTukers",
+      "highlights": [
+        {
+          "title": "Guias locais e multilingues",
+          "body": "Descobre Lisboa com especialistas que conhecem verdadeiramente a cidade."
+        },
+        {
+          "title": "Conforto",
+          "body": "Tuk-tuks preparados para diferentes condições climatéricas."
+        },
+        {
+          "title": "Reserva segura",
+          "body": "Aceitamos Visa, Mastercard, MB Way e cartões de débito."
+        }
+      ],
+      "sustainTitle": "Mobilidade com menos impacto",
+      "sustainBody": "Priorizamos tuk-tuks elétricos na plataforma, reduzindo o impacto urbano. Na reserva, podes escolher um veículo elétrico se for a tua preferência."
+    },
+    "en": {
+      "seoTitle": "GoTukers — Book your Lisbon tuk-tuk",
+      "seoDescription": "Explore Lisbon simply, safely, and with fun. GoNow or Book Tour with multilingual local guides.",
+      "heroTitle": "Discover the city simply, safely, and with fun",
+      "heroSubtitle": "Our tuk-tuk app puts a unique experience one tap away — qualified guides, transparent prices, and greener mobility.",
+      "optionsTitle": "Choose what fits your day",
+      "options": [
+        {
+          "title": "GoNow",
+          "body": "Call a tuk-tuk whenever you need it. No advance booking, no waiting around."
+        },
+        {
+          "title": "Book Tour",
+          "body": "Reserve ahead, plan your ride, and enjoy the city without rushing."
+        }
+      ],
+      "stepsTitle": "How it works",
+      "steps": [
+        "Pick your route, day, and time",
+        "Set the number of people",
+        "Choose a central pickup point",
+        "Select your guide's language"
+      ],
+      "highlightsTitle": "Highlights for GoTukers",
+      "highlights": [
+        {
+          "title": "Local multilingual guides",
+          "body": "Discover Lisbon with people who truly know the city."
+        },
+        {
+          "title": "Comfort",
+          "body": "Tuk-tuks ready for changing weather."
+        },
+        {
+          "title": "Secure booking",
+          "body": "Visa, Mastercard, MB Way, and debit cards accepted."
+        }
+      ],
+      "sustainTitle": "Lower-impact mobility",
+      "sustainBody": "We prioritize electric tuk-tuks on the platform. At booking time you can choose an electric vehicle if you prefer."
+    }
+  },
+  "guides": {
+    "pt": {
+      "seoTitle": "Guias GoTuk — Faz crescer o teu negócio de tuk-tuk",
+      "seoDescription": "Junta-te à GoTuk como guia. Conta, documentos, veículo e ativação — com apoio contínuo.",
+      "heroTitle": "Conduz com a GoTuk",
+      "heroSubtitle": "Uma plataforma eficiente para guias de tuk-tuk em Lisboa — reservas, apoio e ferramentas intuitivas.",
+      "stepsTitle": "Como ativar a tua conta",
+      "steps": [
+        {
+          "title": "Criar uma conta",
+          "body": "Regista-te com e-mail, telemóvel e palavra-passe. Entra com a opção GUIA e completa o perfil."
+        },
+        {
+          "title": "Enviar documentos",
+          "body": "Cartão de cidadão, carta de condução, registo comercial com CAE de transporte, RNAAT, formação e apólices de seguro."
+        },
+        {
+          "title": "Adicionar veículo",
+          "body": "Documento de registo e inspeção periódica válida (incluindo número de lugares)."
+        },
+        {
+          "title": "Ativar",
+          "body": "Após validação, a tua conta fica pronta. Precisas de ajuda? Escreve para suporte@gotuk.pt."
+        }
+      ]
+    },
+    "en": {
+      "seoTitle": "GoTuk Guides — Grow your tuk-tuk business",
+      "seoDescription": "Join GoTuk as a guide. Account, documents, vehicle, and activation — with ongoing support.",
+      "heroTitle": "Drive with GoTuk",
+      "heroSubtitle": "An efficient platform for Lisbon tuk-tuk guides — bookings, support, and intuitive tools.",
+      "stepsTitle": "How to activate your account",
+      "steps": [
+        {
+          "title": "Create an account",
+          "body": "Sign up with email, mobile, and password. Log in with GUIDE selected and complete your profile."
+        },
+        {
+          "title": "Submit documents",
+          "body": "ID, driver's license, commercial registration with passenger-transport CAE, RNAAT, training certificate, and insurance policies."
+        },
+        {
+          "title": "Add a vehicle",
+          "body": "Registration document and current periodic technical inspection (including seat count)."
+        },
+        {
+          "title": "Activate",
+          "body": "After validation you're ready. Need help? Email suporte@gotuk.pt."
+        }
+      ]
+    }
+  },
+  "about": {
+    "pt": {
+      "seoTitle": "Sobre a GoTuk — Tradição e inovação em Lisboa",
+      "seoDescription": "A GoTuk une tecnologia à herança cultural de Lisboa com mobilidade tuk-tuk inteligente e sustentável.",
+      "heroTitle": "Onde a tradição encontra a inovação",
+      "heroSubtitle": "Nasceu de uma visão: simplificar a mobilidade turística em Lisboa para GoTukers e Guias.",
+      "missionTitle": "A nossa missão",
+      "missionBody": "Oferecer experiências turísticas autênticas, promover turismo sustentável e fortalecer a economia local.",
+      "valuesTitle": "Os nossos valores",
+      "values": [
+        {
+          "title": "Sustentabilidade",
+          "body": "Prioridade a tuk-tuks elétricos e soluções ecológicas."
+        },
+        {
+          "title": "Inovação",
+          "body": "Tornar as viagens urbanas mais simples e eficientes."
+        },
+        {
+          "title": "Comunidade",
+          "body": "Apoiar motoristas locais e fomentar o turismo regional."
+        }
+      ],
+      "socialTitle": "Acreditamos em fazer mais",
+      "socialBody": "Somos socialmente responsáveis. Apoiamos a Fundação do Gil, que trabalha com crianças e jovens vulneráveis há 25 anos."
+    },
+    "en": {
+      "seoTitle": "About GoTuk — Tradition meets innovation in Lisbon",
+      "seoDescription": "GoTuk connects technology with Lisbon's cultural heritage through smart, sustainable tuk-tuk mobility.",
+      "heroTitle": "Where tradition meets innovation",
+      "heroSubtitle": "Born from a vision: simplify tourist mobility in Lisbon for GoTukers and Guides.",
+      "missionTitle": "Our mission",
+      "missionBody": "Deliver authentic tourist experiences, promote sustainable tourism, and strengthen the local economy.",
+      "valuesTitle": "Our values",
+      "values": [
+        {
+          "title": "Sustainability",
+          "body": "Priority to electric tuk-tuks and greener solutions."
+        },
+        {
+          "title": "Innovation",
+          "body": "Make urban travel simpler and more efficient."
+        },
+        {
+          "title": "Community",
+          "body": "Support local drivers and regional tourism."
+        }
+      ],
+      "socialTitle": "We believe in doing more",
+      "socialBody": "We support Fundação do Gil, which has worked with vulnerable children and young people for 25 years."
+    }
+  },
+  "contact": {
+    "pt": {
+      "seoTitle": "Contacto GoTuk",
+      "seoDescription": "Fala com a equipa GoTuk por e-mail ou WhatsApp.",
+      "heroTitle": "Fala connosco",
+      "heroSubtitle": "Dúvidas sobre reservas, a app ou adesão de guias? Estamos disponíveis.",
+      "emailLabel": "E-mail",
+      "whatsappLabel": "WhatsApp"
+    },
+    "en": {
+      "seoTitle": "Contact GoTuk",
+      "seoDescription": "Reach the GoTuk team by email or WhatsApp.",
+      "heroTitle": "Get in touch",
+      "heroSubtitle": "Questions about bookings, the app, or becoming a guide? We're here.",
+      "emailLabel": "Email",
+      "whatsappLabel": "WhatsApp"
+    }
+  },
+  "footer": {
+    "pt": {
+      "blurb": "GoTuk — passeios de tuk-tuk e mobilidade a pedido em Lisboa.",
+      "rights": "Todos os direitos reservados."
+    },
+    "en": {
+      "blurb": "GoTuk — tuk-tuk rides and on-demand mobility in Lisbon.",
+      "rights": "All rights reserved."
+    }
+  }
+}

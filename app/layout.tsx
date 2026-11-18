@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Figtree, Syne } from "next/font/google";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import { getDefaultContent } from "@/lib/site-content";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -7,24 +8,39 @@ const figtree = Figtree({
   subsets: ["latin"],
 });
 
-const syne = Syne({
+const display = Bricolage_Grotesque({
   variable: "--font-display",
   subsets: ["latin"],
 });
 
+const content = getDefaultContent();
+
 export const metadata: Metadata = {
-  title: "Spark — AI app builder",
-  description:
-    "Describe an app in chat and Spark generates a live React preview you can refine.",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://gotuk.pt"
+  ),
+  title: {
+    default: content.seo.pt.title,
+    template: `%s · ${content.brand.name}`,
+  },
+  description: content.seo.pt.description,
+  applicationName: content.brand.name,
+  authors: [{ name: content.brand.name }],
+  openGraph: {
+    type: "website",
+    siteName: content.brand.name,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
-      className={`${figtree.variable} ${syne.variable} h-full antialiased`}
+      lang="pt"
+      className={`${figtree.variable} ${display.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full bg-[#faf8f2] font-sans text-[#1a1a1a]">
+        {children}
+      </body>
     </html>
   );
 }

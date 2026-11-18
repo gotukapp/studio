@@ -43,9 +43,9 @@ export function ChatPanel({
         <div className="flex items-center gap-2">
           <Sparkles className="size-4 text-teal-700" />
           <div>
-            <p className="text-sm font-medium tracking-tight">Spark chat</p>
+            <p className="text-sm font-medium tracking-tight">Editor chat</p>
             <p className="text-xs text-muted-foreground">
-              Describe changes — preview updates live
+              Pede mudanças — o site atualiza ao vivo
             </p>
           </div>
         </div>
@@ -60,8 +60,7 @@ export function ChatPanel({
         <div className="flex flex-col gap-3 py-4">
           {messages.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border/80 bg-white/50 px-4 py-6 text-sm text-muted-foreground animate-in fade-in duration-500">
-              Ask for a todo app, weather widget, portfolio, calculator — or
-              anything else. Without an API key, Spark uses built-in templates.
+              Exemplos: “encurta o hero”, “melhora o SEO”, “torna o tom mais premium”. Sem API key usa edições mock.
             </div>
           ) : null}
           {messages.map((message) => (
@@ -80,7 +79,7 @@ export function ChatPanel({
           {isGenerating ? (
             <div className="mr-auto flex items-center gap-2 rounded-2xl border border-border/70 bg-white/80 px-3.5 py-2.5 text-sm text-muted-foreground">
               <Loader2 className="size-3.5 animate-spin" />
-              Building preview…
+              A atualizar o site…
             </div>
           ) : null}
           {error ? (
@@ -97,7 +96,7 @@ export function ChatPanel({
           <Textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Make the header darker and add a signup button…"
+            placeholder="Torna o hero mais curto e melhora o SEO…"
             className="min-h-16 border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {

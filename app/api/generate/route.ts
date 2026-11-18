@@ -1,11 +1,19 @@
 import OpenAI from "openai";
-import { mockGenerate } from "@/lib/mock-generate";
+import { mockEditContent } from "@/lib/mock-generate";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
-import type {
-  GenerateRequest,
-  GenerateResponse,
-  ProjectFiles,
-} from "@/lib/types";
+import { getDefaultContent } from "@/lib/site-content";
+import type { SiteContent } from "@/lib/site-types";
+
+const MAX_BODY_BYTES = 180_000;
+const MAX_MESSAGES = 12;
+const MAX_MESSAGE_CHARS = 4_000;
+
+type ChatRole = "user" | "assistant";
+
+type GenerateRequest = {
+  messages: Array<{ role: ChatRole; content: string }>;
+  content?: SiteContent;
+};
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim();
@@ -21,29 +29,28 @@ function extractJson(text: string): unknown {
   }
 }
 
-function normalizeFiles(input: unknown, fallback: ProjectFiles): ProjectFiles {
-  if (!input || typeof input !== "object") return fallback;
-  const entries = Object.entries(input as Record<string, unknown>).filter(
-    ([path, value]) =>
-      typeof path === "string" &&
-      path.startsWith("/") &&
-      typeof value === "string" &&
-      value.length > 0
+function looksLikeSiteContent(value: unknown): value is SiteContent {
+  if (!value || typeof value !== "object") return false;
+  const obj = value as Record<string, unknown>;
+  return (
+    typeof obj.brand === "object" &&
+    typeof obj.seo === "object" &&
+    typeof obj.home === "object" &&
+    typeof obj.gotukers === "object"
   );
-  if (!entries.length) return fallback;
-  return Object.fromEntries(entries) as ProjectFiles;
 }
 
 async function generateWithOpenAI(
-  body: GenerateRequest
-): Promise<GenerateResponse> {
+  messages: GenerateRequest["messages"],
+  current: SiteContent
+) {
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   const latest =
-    [...body.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+    [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
   const completion = await client.chat.completions.create({
     model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-    temperature: 0.4,
+    temperature: 0.35,
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
@@ -51,8 +58,8 @@ async function generateWithOpenAI(
         role: "user",
         content: JSON.stringify({
           request: latest,
-          history: body.messages.slice(-8),
-          currentFiles: body.files,
+          history: messages.slice(-8),
+          currentContent: current,
         }),
       },
     ],
@@ -61,28 +68,55 @@ async function generateWithOpenAI(
   const raw = completion.choices[0]?.message?.content ?? "{}";
   const parsed = extractJson(raw) as {
     assistantMessage?: string;
-    files?: unknown;
+    content?: unknown;
   };
 
   return {
-    files: normalizeFiles(parsed.files, body.files),
+    content: looksLikeSiteContent(parsed.content)
+      ? parsed.content
+      : current,
     assistantMessage:
       parsed.assistantMessage?.trim() ||
-      "Updated the preview based on your request.",
-    mode: "openai",
+      "Atualizei o conteúdo do site com base no teu pedido.",
+    mode: "openai" as const,
   };
 }
 
 export async function POST(request: Request) {
+  const rawBody = await request.text();
+  if (rawBody.length > MAX_BODY_BYTES) {
+    return Response.json(
+      { error: "Request body too large" },
+      { status: 413 }
+    );
+  }
+
   let body: GenerateRequest;
   try {
-    body = (await request.json()) as GenerateRequest;
+    body = JSON.parse(rawBody) as GenerateRequest;
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
     return Response.json({ error: "messages are required" }, { status: 400 });
+  }
+  if (body.messages.length > MAX_MESSAGES) {
+    return Response.json(
+      { error: `At most ${MAX_MESSAGES} messages allowed` },
+      { status: 400 }
+    );
+  }
+
+  for (const message of body.messages) {
+    if (
+      !message ||
+      (message.role !== "user" && message.role !== "assistant") ||
+      typeof message.content !== "string" ||
+      message.content.length > MAX_MESSAGE_CHARS
+    ) {
+      return Response.json({ error: "Invalid message payload" }, { status: 400 });
+    }
   }
 
   const latest =
@@ -91,17 +125,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "prompt is empty" }, { status: 400 });
   }
 
-  const files = body.files && typeof body.files === "object" ? body.files : {};
+  const current = looksLikeSiteContent(body.content)
+    ? body.content
+    : getDefaultContent();
 
   try {
     if (process.env.OPENAI_API_KEY) {
-      const result = await generateWithOpenAI({ ...body, files });
-      return Response.json(result satisfies GenerateResponse);
+      const result = await generateWithOpenAI(body.messages, current);
+      return Response.json(result);
     }
   } catch (error) {
     console.error("OpenAI generate failed, falling back to mock", error);
   }
 
-  const result = mockGenerate(latest, files);
-  return Response.json(result);
+  return Response.json(mockEditContent(latest, current));
 }

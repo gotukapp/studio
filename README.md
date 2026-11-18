@@ -1,38 +1,38 @@
-# Spark
+# GoTuk website
 
-Spark is a Lovable-style AI app builder. Describe a small web app in chat, get a live React preview, and refine it with follow-up messages.
+Customer-ready marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand tuk-tuk mobility — with PT/EN pages, SEO basics, and an AI Studio so the client can reshape copy without touching code.
 
-## Features
+## What’s included
 
-- Landing prompt that opens a builder workspace
-- Chat + Sandpack live preview side by side
-- File tabs for generated `/App.js` and `/styles.css`
-- OpenAI generation when `OPENAI_API_KEY` is set
-- Built-in mock templates when no API key is present (todo, weather, portfolio, calculator, and a generic starter)
+- Public site: Home, GoTukers, Guides, About, Contact (PT + EN)
+- SEO: metadata, Open Graph, Twitter cards, `sitemap.xml`, `robots.txt`, Organization JSON-LD, hreflang alternates
+- `/studio` chat editor that updates site content (saved in the browser; Export JSON to keep changes)
+- OpenAI when `OPENAI_API_KEY` is set; otherwise mock content edits
 
-## Quick start
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3417](http://localhost:3417).
+Open [http://localhost:3417/pt](http://localhost:3417/pt) for the site, or [http://localhost:3417/studio](http://localhost:3417/studio) for the editor.
 
-## Optional OpenAI key
+## Optional OpenAI
 
 ```bash
 export OPENAI_API_KEY=sk-...
-# optional
-export OPENAI_MODEL=gpt-4o-mini
 npm run dev
 ```
 
-Without a key, Spark still works using heuristic templates so you can try the full loop offline.
+## Handing off to the customer
+
+1. Share the published app (private) or deploy this repo.
+2. They open `/studio`, describe changes in chat, preview live.
+3. Use **Export JSON** and replace `content/site.json` for permanent updates, then republish.
 
 ## Scripts
 
-- `npm run dev` — development server on port 3417
-- `npm run build` — production build
-- `npm run start` — production server on port 3417
-- `npm run lint` — ESLint
+- `npm run dev` — port 3417
+- `npm run build` / `npm run start`
+- `npm run lint`
