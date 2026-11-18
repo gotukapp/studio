@@ -142,7 +142,7 @@ export async function sendVerificationEmail(input: {
   token: string;
 }) {
   const origin = appOriginFromRequest(input.request);
-  const verifyUrl = `${origin}/admin/verify?token=${encodeURIComponent(input.token)}`;
+  const verifyUrl = `${origin}/api/auth/verify?token=${encodeURIComponent(input.token)}`;
   const result = await sendEmail({
     to: input.user.email,
     subject: "Confirm your GoTuk Studio account",
