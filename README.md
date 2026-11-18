@@ -6,7 +6,7 @@ Customer-ready marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand
 
 - Public site: Home, GoTukers, Guides, About, Contact (PT + EN)
 - SEO: metadata, Open Graph, Twitter cards, `sitemap.xml`, `robots.txt`, Organization JSON-LD, hreflang alternates
-- `/studio` chat editor with **GoTuk email auth** (`@gotuk.pt` only)
+- `/admin` (and `/studio`) chat editor with email auth (`@gotuk.pt` or `@frotaweb.com`)
 - OpenAI when `OPENAI_API_KEY` is set; otherwise mock content edits
 - Postgres (or local PGlite) for studio user accounts
 
@@ -18,7 +18,7 @@ npm install
 env -u DATABASE_URL npm run dev
 ```
 
-Open [http://localhost:3417/pt](http://localhost:3417/pt) for the site, or [http://localhost:3417/studio](http://localhost:3417/studio) for the editor.
+Open [http://localhost:3417/pt](http://localhost:3417/pt) for the site, or [http://localhost:3417/admin](http://localhost:3417/admin) for the editor.
 
 Create an account with a `@gotuk.pt` or `@frotaweb.com` email (local register needs no invite).
 
@@ -47,7 +47,7 @@ Cursor Apps hosting only provides a `*.apps.grok.bot` subdomain. To serve on **g
 
 1. Publish/deploy the site.
 2. Create `@gotuk.pt` studio accounts for editors.
-3. Edit in `/studio`, then **Export JSON** → replace `content/site.json` for permanent updates and redeploy.
+3. Edit in `/admin`, then **Export JSON** → replace `content/site.json` for permanent updates and redeploy.
 
 ## Scripts
 

@@ -55,8 +55,8 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               >
                 {content.brand.whatsapp}
               </a>
-              <Link href="/studio" className="pt-2 text-[#F5C518] hover:underline">
-                {locale === "pt" ? "Editar site (Studio)" : "Edit site (Studio)"}
+              <Link href="/admin" className="pt-2 text-[#F5C518] hover:underline">
+                {locale === "pt" ? "Admin" : "Admin"}
               </Link>
             </div>
           </div>
