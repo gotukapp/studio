@@ -79,6 +79,15 @@ export function PreviewPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
+        <div>
+          <p className="text-sm font-medium tracking-tight">Live preview</p>
+          <p className="text-xs text-muted-foreground">
+            Sandpack React runtime · edit files below
+          </p>
+        </div>
+      </div>
+
       <div
         className={cn(
           "relative min-h-0 flex-1 bg-[#f4f8f7] transition-opacity duration-500",
@@ -87,56 +96,53 @@ export function PreviewPanel({
         )}
       >
         {!hasGenerated ? (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[radial-gradient(circle_at_top,#d9f3ec,transparent_55%),linear-gradient(180deg,#f7fbfa,#eef3f2)] p-6 text-center">
+          <div className="flex h-full min-h-[320px] items-center justify-center bg-[radial-gradient(circle_at_top,#d9f3ec,transparent_55%),linear-gradient(180deg,#f7fbfa,#eef3f2)] p-6 text-center">
             <div className="max-w-sm">
               <p className="font-[family-name:var(--font-display)] text-2xl tracking-tight text-teal-950">
-                Waiting for your first build
+                {isGenerating
+                  ? "Building your preview…"
+                  : "Waiting for your first build"}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Send a prompt in chat to generate a React app you can preview and
-                refine instantly.
+                {isGenerating
+                  ? "Hang tight — Spark is generating a React app from your prompt."
+                  : "Send a prompt in chat to generate a React app you can preview and refine instantly."}
               </p>
             </div>
           </div>
-        ) : null}
-
-        <SandpackProvider
-          key={Object.values(sandpackFiles).join("\n---\n")}
-          template="react"
-          theme="light"
-          files={sandpackFiles}
-          options={{
-            activeFile,
-            classes: {
-              "sp-wrapper": "h-full!",
-              "sp-layout": "h-full! border-0! rounded-none!",
-              "sp-stack": "h-full!",
-            },
-          }}
-        >
-          <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-            <div>
-              <p className="text-sm font-medium tracking-tight">Live preview</p>
-              <p className="text-xs text-muted-foreground">
-                Sandpack React runtime · edit files below
-              </p>
+        ) : (
+          <SandpackProvider
+            key={Object.values(sandpackFiles).join("\n---\n")}
+            template="react"
+            theme="light"
+            files={sandpackFiles}
+            options={{
+              activeFile,
+              classes: {
+                "sp-wrapper": "h-full",
+                "sp-layout": "h-full border-0 rounded-none",
+                "sp-stack": "h-full",
+              },
+            }}
+          >
+            <div className="flex items-center justify-end border-b border-border/60 px-4 py-2">
+              <FileTabs fileNames={fileNames} />
             </div>
-            <FileTabs fileNames={fileNames} />
-          </div>
-          <SyncActiveFile file={activeFile} />
-          <SandpackLayout>
-            <SandpackPreview
-              showOpenInCodeSandbox={false}
-              showRefreshButton
-              style={{ height: "58%", minHeight: 280 }}
-            />
-            <SandpackCodeEditor
-              showLineNumbers
-              showTabs={false}
-              style={{ height: "42%", minHeight: 180 }}
-            />
-          </SandpackLayout>
-        </SandpackProvider>
+            <SyncActiveFile file={activeFile} />
+            <SandpackLayout>
+              <SandpackPreview
+                showOpenInCodeSandbox={false}
+                showRefreshButton
+                style={{ height: "58%", minHeight: 280 }}
+              />
+              <SandpackCodeEditor
+                showLineNumbers
+                showTabs={false}
+                style={{ height: "42%", minHeight: 180 }}
+              />
+            </SandpackLayout>
+          </SandpackProvider>
+        )}
       </div>
     </div>
   );

@@ -20,8 +20,7 @@ export function LandingPrompt() {
   function start(value: string) {
     const next = value.trim();
     if (!next) return;
-    sessionStorage.setItem("spark:initialPrompt", next);
-    router.push("/project");
+    router.push(`/project?prompt=${encodeURIComponent(next)}`);
   }
 
   return (
@@ -44,6 +43,7 @@ export function LandingPrompt() {
             Spark generates a live React preview you can iterate on in chat.
           </p>
           <Button
+            type="button"
             size="lg"
             className="ml-auto bg-teal-800 text-teal-50 hover:bg-teal-800/90"
             onClick={() => start(prompt)}

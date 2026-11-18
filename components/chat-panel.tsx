@@ -111,6 +111,7 @@ export function ChatPanel({
               Enter to send · Shift+Enter for newline
             </p>
             <Button
+              type="button"
               size="sm"
               onClick={submit}
               disabled={isGenerating || !draft.trim()}
