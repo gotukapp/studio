@@ -37,9 +37,18 @@ export async function sendEmail(input: SendEmailInput): Promise<{
 
   if (!response.ok) {
     const detail = await response.text();
+    console.error(
+      `[email:resend] failed status=${response.status} to=${input.to} detail=${detail.slice(0, 300)}`
+    );
     throw new Error(`Email send failed: ${detail.slice(0, 200)}`);
   }
 
+  const payload = (await response.json().catch(() => null)) as {
+    id?: string;
+  } | null;
+  console.info(
+    `[email:resend] sent id=${payload?.id ?? "unknown"} to=${input.to}`
+  );
   return { sent: true, provider: "resend" };
 }
 

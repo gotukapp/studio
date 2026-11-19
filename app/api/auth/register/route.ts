@@ -61,15 +61,15 @@ export async function POST(request: Request) {
       token,
     });
 
+    const emailSent = delivery.sent && delivery.provider === "resend";
     return Response.json(
       {
         ok: true,
-        message:
-          "Check your email for a confirmation link before signing in.",
-        // Local/dev only when Resend is not configured
-        ...(delivery.provider === "dev"
-          ? { verificationUrl: delivery.verifyUrl }
-          : {}),
+        message: emailSent
+          ? "Check your email for a confirmation link before signing in."
+          : "Email delivery is not configured here — use the verification link below.",
+        // When Resend is missing/unavailable, expose the link so signup is not blocked
+        ...(!emailSent ? { verificationUrl: delivery.verifyUrl } : {}),
       },
       { headers: { "cache-control": "private, no-store" } }
     );
