@@ -11,7 +11,7 @@ Marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand tuk-tuk mobili
 - Postgres in production (PGlite locally when `DATABASE_URL` is unset)
 - Cloudflare Workers deploy via OpenNext (`npm run deploy:cf`)
 
-## Deploy on Cloudflare (`gotuk.pt`)
+## Deploy on Cloudflare (`web.gotuk.pt`)
 
 Cursor Apps cannot attach your DNS. Use Cloudflare Workers + your domain.
 
@@ -36,7 +36,7 @@ npx wrangler secret put OPENAI_API_KEY # optional
 DATABASE_URL='postgresql://…' npm run migrate
 ```
 
-`APP_URL` is already set to `https://gotuk.pt` in `wrangler.jsonc` vars.
+`APP_URL` is already set to `https://web.gotuk.pt` in `wrangler.jsonc` vars.
 
 ### 4. Deploy the Worker
 
@@ -44,16 +44,16 @@ DATABASE_URL='postgresql://…' npm run migrate
 npm run deploy:cf
 ```
 
-### 5. Attach `gotuk.pt`
+### 5. Attach `web.gotuk.pt`
 
 1. Cloudflare Dashboard → Workers & Pages → **gotuk** → Settings → Domains & Routes  
-2. Add custom domain **gotuk.pt** (and `www` if you want)  
-3. If the domain is already on Cloudflare, DNS records are created for you  
-4. If DNS is elsewhere, add the records Cloudflare shows, or move the domain to Cloudflare DNS
+2. Add custom domain **web.gotuk.pt**  
+3. If `gotuk.pt` is already on Cloudflare, the `web` DNS record is created for you  
+4. If DNS is elsewhere, add the CNAME/record Cloudflare shows
 
 ### 6. First editor
 
-1. Open `https://gotuk.pt/admin`  
+1. Open `https://web.gotuk.pt/admin`  
 2. Register with `@gotuk.pt` or `@frotaweb.com`  
 3. Confirm via email, then sign in  
 

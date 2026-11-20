@@ -66,7 +66,11 @@ function trustedOriginFromHost(hostHeader: string | null): string | null {
   const host = hostHeader.split(",")[0]?.trim().toLowerCase() ?? "";
   if (!host || host.includes("/") || host.includes(" ")) return null;
 
-  if (host === "gotuk.pt" || host === "www.gotuk.pt") {
+  if (
+    host === "web.gotuk.pt" ||
+    host === "gotuk.pt" ||
+    host === "www.gotuk.pt"
+  ) {
     return `https://${host}`;
   }
   if (host.endsWith(".apps.grok.bot")) {

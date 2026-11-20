@@ -1,8 +1,8 @@
-/** Canonical production origin for GoTuk (customer domain). */
+/** Canonical production origin for this deployment. */
 export const SITE_URL = (
   process.env.APP_URL ||
   process.env.SITE_URL ||
-  "https://gotuk.pt"
+  "https://web.gotuk.pt"
 ).replace(/\/$/, "");
 
 export function absoluteUrl(path: string) {

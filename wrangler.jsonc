@@ -22,6 +22,6 @@
   //   }
   // ],
   "vars": {
-    "APP_URL": "https://gotuk.pt"
+    "APP_URL": "https://web.gotuk.pt"
   }
 }
