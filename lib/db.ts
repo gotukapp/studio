@@ -3,18 +3,47 @@ import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { isPublishedRuntime } from "@/lib/runtime";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 let pool: pg.Pool | undefined;
 let local: Promise<PGlite> | undefined;
+let resolvedUrl: string | undefined;
 
-export function hasPostgres() {
-  return databaseUrl !== "";
+async function getDatabaseUrl() {
+  if (resolvedUrl !== undefined) return resolvedUrl;
+
+  const fromEnv = process.env.DATABASE_URL?.trim() ?? "";
+  if (fromEnv) {
+    resolvedUrl = fromEnv;
+    return resolvedUrl;
+  }
+
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const { env } = await getCloudflareContext({ async: true });
+    const hyperdrive = (
+      env as { HYPERDRIVE?: { connectionString?: string } }
+    ).HYPERDRIVE;
+    if (hyperdrive?.connectionString) {
+      resolvedUrl = hyperdrive.connectionString;
+      return resolvedUrl;
+    }
+  } catch {
+    // Not running inside Cloudflare Workers / OpenNext.
+  }
+
+  resolvedUrl = "";
+  return resolvedUrl;
+}
+
+export async function hasPostgres() {
+  return (await getDatabaseUrl()) !== "";
 }
 
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = []
 ): Promise<T[]> {
+  const databaseUrl = await getDatabaseUrl();
+
   if (databaseUrl !== "") {
     pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
     return (await pool.query(text, params)).rows as T[];
@@ -22,7 +51,7 @@ export async function sql<T = Record<string, unknown>>(
 
   if (isPublishedRuntime()) {
     throw new Error(
-      "DATABASE_URL is required in published environments (in-memory PGlite is local-only)"
+      "DATABASE_URL (or Cloudflare Hyperdrive) is required in published environments"
     );
   }
 

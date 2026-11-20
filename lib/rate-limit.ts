@@ -35,7 +35,7 @@ export async function checkRateLimit(
   limit = 20,
   windowMs = 10 * 60 * 1000
 ): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
-  if (!hasPostgres()) {
+  if (!(await hasPostgres())) {
     return memoryCheck(key, limit, windowMs);
   }
 
