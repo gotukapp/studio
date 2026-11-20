@@ -4,8 +4,10 @@ import {
   createEmailVerificationToken,
   createUser,
   isAllowedEmail,
+  isPublishedRuntime,
   sendVerificationEmail,
 } from "@/lib/auth";
+import { sql } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
@@ -48,12 +50,14 @@ export async function POST(request: Request) {
     );
   }
 
+  let createdUserId: string | null = null;
   try {
     const user = await createUser({
       email,
       password,
       name: body.name,
     });
+    createdUserId = user.id;
     const token = await createEmailVerificationToken(user.id);
     const delivery = await sendVerificationEmail({
       request,
@@ -62,18 +66,38 @@ export async function POST(request: Request) {
     });
 
     const emailSent = delivery.sent && delivery.provider === "resend";
+    const published = isPublishedRuntime();
+
+    // Never expose verification links outside local development — that would
+    // bypass inbox ownership proof for Studio accounts.
+    if (published && !emailSent) {
+      throw new Error(
+        "Email delivery is not configured. Set RESEND_API_KEY before registering Studio accounts."
+      );
+    }
+
     return Response.json(
       {
         ok: true,
-        message: emailSent
-          ? "Check your email for a confirmation link before signing in."
-          : "Email delivery is not configured here — use the verification link below.",
-        // When Resend is missing/unavailable, expose the link so signup is not blocked
-        ...(!emailSent ? { verificationUrl: delivery.verifyUrl } : {}),
+        message:
+          "Check your email for a confirmation link before signing in.",
+        ...(!published && !emailSent
+          ? { verificationUrl: delivery.verifyUrl }
+          : {}),
       },
       { headers: { "cache-control": "private, no-store" } }
     );
   } catch (error) {
+    if (createdUserId) {
+      try {
+        await sql("delete from email_verification_tokens where user_id = $1", [
+          createdUserId,
+        ]);
+        await sql("delete from users where id = $1", [createdUserId]);
+      } catch {
+        // Best-effort cleanup if delivery failed after insert.
+      }
+    }
     return Response.json(
       {
         error:

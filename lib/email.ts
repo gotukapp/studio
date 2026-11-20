@@ -1,3 +1,5 @@
+import { isPublishedRuntime } from "@/lib/runtime";
+
 type SendEmailInput = {
   to: string;
   subject: string;
@@ -14,6 +16,12 @@ export async function sendEmail(input: SendEmailInput): Promise<{
     process.env.EMAIL_FROM?.trim() || "GoTuk Studio <onboarding@resend.dev>";
 
   if (!apiKey) {
+    if (isPublishedRuntime()) {
+      throw new Error(
+        "Email delivery is not configured. Set RESEND_API_KEY before registering Studio accounts."
+      );
+    }
+    // Local only — never return this path from a published runtime.
     console.info(
       `[email:dev] to=${input.to} subject=${input.subject}\n${input.text}`
     );

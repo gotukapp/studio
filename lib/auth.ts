@@ -7,8 +7,9 @@ import {
 } from "@/lib/auth-shared";
 import { sql } from "@/lib/db";
 import { appOriginFromRequest, sendEmail } from "@/lib/email";
+import { isPublishedRuntime } from "@/lib/runtime";
 
-export { ALLOWED_EMAIL_DOMAINS, allowedEmailDomainsLabel };
+export { ALLOWED_EMAIL_DOMAINS, allowedEmailDomainsLabel, isPublishedRuntime };
 
 const COOKIE_NAME = "gotuk_studio_session";
 const SESSION_DAYS = 14;
@@ -30,13 +31,6 @@ type UserRow = {
 
 /** Ephemeral local-only secret — never a fixed published string. */
 let localDevSecret: string | undefined;
-
-function isPublishedRuntime() {
-  return (
-    Boolean(process.env.CURSOR_APP_ID?.trim()) ||
-    process.env.NODE_ENV === "production"
-  );
-}
 
 function sessionSecret() {
   const fromEnv = process.env.SESSION_SECRET?.trim();
