@@ -206,18 +206,35 @@ export async function clearSessionCookie() {
   jar.delete(COOKIE_NAME);
 }
 
+async function activeUserFromToken(payload: {
+  sub?: string;
+  email?: unknown;
+}): Promise<StudioUser | null> {
+  const id = typeof payload.sub === "string" ? payload.sub : "";
+  const emailClaim =
+    typeof payload.email === "string" ? normalizeEmail(payload.email) : "";
+  if (!id || !emailClaim || !isAllowedEmail(emailClaim)) return null;
+
+  const rows = await sql<UserRow>(
+    "select id, email, password_hash, name, email_verified from users where id = $1 limit 1",
+    [id]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  const email = normalizeEmail(row.email);
+  if (!row.email_verified || email !== emailClaim || !isAllowedEmail(email)) {
+    return null;
+  }
+  return { id: row.id, email, name: row.name };
+}
+
 export async function readSessionUser(): Promise<StudioUser | null> {
   const jar = await cookies();
   const token = jar.get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secretKey());
-    const id = typeof payload.sub === "string" ? payload.sub : "";
-    const email =
-      typeof payload.email === "string" ? normalizeEmail(payload.email) : "";
-    const name = typeof payload.name === "string" ? payload.name : "";
-    if (!id || !email || !isAllowedEmail(email)) return null;
-    return { id, email, name };
+    return activeUserFromToken(payload);
   } catch {
     return null;
   }
@@ -239,14 +256,11 @@ export async function requireSessionUser(
         decodeURIComponent(match[1]),
         secretKey()
       );
-      const id = typeof payload.sub === "string" ? payload.sub : "";
-      const email =
-        typeof payload.email === "string" ? normalizeEmail(payload.email) : "";
-      const name = typeof payload.name === "string" ? payload.name : "";
-      if (!id || !email || !isAllowedEmail(email)) {
+      const user = await activeUserFromToken(payload);
+      if (!user) {
         return Response.json({ error: "Unauthorized" }, { status: 401 });
       }
-      return { id, email, name };
+      return user;
     } catch {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }

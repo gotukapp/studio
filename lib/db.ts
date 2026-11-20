@@ -1,10 +1,15 @@
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { isPublishedRuntime } from "@/lib/runtime";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 let pool: pg.Pool | undefined;
 let local: Promise<PGlite> | undefined;
+
+export function hasPostgres() {
+  return databaseUrl !== "";
+}
 
 export async function sql<T = Record<string, unknown>>(
   text: string,
@@ -14,6 +19,13 @@ export async function sql<T = Record<string, unknown>>(
     pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
     return (await pool.query(text, params)).rows as T[];
   }
+
+  if (isPublishedRuntime()) {
+    throw new Error(
+      "DATABASE_URL is required in published environments (in-memory PGlite is local-only)"
+    );
+  }
+
   local ??= startLocal().catch((error: unknown) => {
     local = undefined;
     throw error;

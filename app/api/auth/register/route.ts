@@ -11,7 +11,7 @@ import { sql } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
-  const limited = checkRateLimit(`auth-register:${clientIp(request)}`, 8);
+  const limited = await checkRateLimit(`auth-register:${clientIp(request)}`, 8);
   if (!limited.ok) {
     return Response.json(
       { error: "Too many attempts. Try again shortly." },

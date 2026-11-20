@@ -10,7 +10,7 @@ import {
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
-  const limited = checkRateLimit(`auth-login:${clientIp(request)}`, 12);
+  const limited = await checkRateLimit(`auth-login:${clientIp(request)}`, 12);
   if (!limited.ok) {
     return Response.json(
       { error: "Too many attempts. Try again shortly." },

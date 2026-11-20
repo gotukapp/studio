@@ -1,4 +1,5 @@
 import { isPublishedRuntime } from "@/lib/runtime";
+import { SITE_URL } from "@/lib/site-url";
 
 type SendEmailInput = {
   to: string;
@@ -60,14 +61,42 @@ export async function sendEmail(input: SendEmailInput): Promise<{
   return { sent: true, provider: "resend" };
 }
 
+function trustedOriginFromHost(hostHeader: string | null): string | null {
+  if (!hostHeader) return null;
+  const host = hostHeader.split(",")[0]?.trim().toLowerCase() ?? "";
+  if (!host || host.includes("/") || host.includes(" ")) return null;
+
+  if (host === "gotuk.pt" || host === "www.gotuk.pt") {
+    return `https://${host}`;
+  }
+  if (host.endsWith(".apps.grok.bot")) {
+    return `https://${host}`;
+  }
+  if (
+    !isPublishedRuntime() &&
+    (host.startsWith("127.0.0.1") || host.startsWith("localhost"))
+  ) {
+    return `http://${host}`;
+  }
+  return null;
+}
+
+/**
+ * Resolve the public origin for verification links.
+ * Prefer APP_URL / SITE_URL. Never trust arbitrary Host / X-Forwarded-* alone.
+ */
 export function appOriginFromRequest(request: Request) {
-  const configured = process.env.APP_URL?.trim();
+  const configured = process.env.APP_URL?.trim() || process.env.SITE_URL?.trim();
   if (configured) return configured.replace(/\/$/, "");
 
   const host =
     request.headers.get("x-forwarded-host") || request.headers.get("host");
-  const proto = request.headers.get("x-forwarded-proto") || "http";
-  if (host) return `${proto}://${host}`;
+  const trusted = trustedOriginFromHost(host);
+  if (trusted) return trusted;
+
+  if (isPublishedRuntime()) {
+    return SITE_URL;
+  }
 
   return "http://127.0.0.1:3417";
 }

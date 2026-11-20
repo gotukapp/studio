@@ -3,6 +3,7 @@ import { requireSessionUser } from "@/lib/auth";
 import { mockEditContent } from "@/lib/mock-generate";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { sanitizeSiteContent } from "@/lib/safe-urls";
 import { getDefaultContent } from "@/lib/site-content";
 import type { SiteContent } from "@/lib/site-types";
 
@@ -73,8 +74,9 @@ async function generateWithOpenAI(
     content?: unknown;
   };
 
+  const next = looksLikeSiteContent(parsed.content) ? parsed.content : current;
   return {
-    content: looksLikeSiteContent(parsed.content) ? parsed.content : current,
+    content: sanitizeSiteContent(next),
     assistantMessage:
       parsed.assistantMessage?.trim() ||
       "Atualizei o conteúdo do site com base no teu pedido.",
@@ -86,7 +88,7 @@ export async function POST(request: Request) {
   const user = await requireSessionUser(request);
   if (user instanceof Response) return user;
 
-  const limited = checkRateLimit(`generate:${user.id}`);
+  const limited = await checkRateLimit(`generate:${user.id}`);
   if (!limited.ok) {
     return Response.json(
       { error: "Too many requests. Try again shortly." },
@@ -142,9 +144,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "prompt is empty" }, { status: 400 });
   }
 
-  const current = looksLikeSiteContent(body.content)
-    ? body.content
-    : getDefaultContent();
+  const current = sanitizeSiteContent(
+    looksLikeSiteContent(body.content) ? body.content : getDefaultContent()
+  );
 
   try {
     if (process.env.OPENAI_API_KEY) {
@@ -157,7 +159,11 @@ export async function POST(request: Request) {
     console.error("OpenAI generate failed, falling back to mock", error);
   }
 
-  return Response.json(mockEditContent(latest, current), {
-    headers: { "cache-control": "private, no-store" },
-  });
+  const mock = mockEditContent(latest, current);
+  return Response.json(
+    { ...mock, content: sanitizeSiteContent(mock.content) },
+    {
+      headers: { "cache-control": "private, no-store" },
+    }
+  );
 }

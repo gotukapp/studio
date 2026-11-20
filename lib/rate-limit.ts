@@ -1,16 +1,18 @@
+import { hasPostgres, sql } from "@/lib/db";
+
 type Bucket = { count: number; resetAt: number };
 
-const buckets = new Map<string, Bucket>();
+const memoryBuckets = new Map<string, Bucket>();
 
-export function checkRateLimit(
+function memoryCheck(
   key: string,
-  limit = 20,
-  windowMs = 10 * 60 * 1000
+  limit: number,
+  windowMs: number
 ): { ok: true } | { ok: false; retryAfterSec: number } {
   const now = Date.now();
-  const current = buckets.get(key);
+  const current = memoryBuckets.get(key);
   if (!current || current.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
+    memoryBuckets.set(key, { count: 1, resetAt: now + windowMs });
     return { ok: true };
   }
   if (current.count >= limit) {
@@ -20,6 +22,48 @@ export function checkRateLimit(
     };
   }
   current.count += 1;
-  buckets.set(key, current);
+  memoryBuckets.set(key, current);
+  return { ok: true };
+}
+
+/**
+ * Shared rate limit. Uses Postgres when DATABASE_URL is set so limits
+ * apply across instances; falls back to process memory locally.
+ */
+export async function checkRateLimit(
+  key: string,
+  limit = 20,
+  windowMs = 10 * 60 * 1000
+): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
+  if (!hasPostgres()) {
+    return memoryCheck(key, limit, windowMs);
+  }
+
+  const now = Date.now();
+  const rows = await sql<{ count: number; reset_at: string }>(
+    "select count, reset_at from rate_limits where key = $1 limit 1",
+    [key]
+  );
+  const row = rows[0];
+  const resetAt = row ? new Date(row.reset_at).getTime() : 0;
+
+  if (!row || resetAt <= now) {
+    const nextReset = new Date(now + windowMs).toISOString();
+    await sql(
+      `insert into rate_limits (key, count, reset_at) values ($1, 1, $2)
+       on conflict (key) do update set count = 1, reset_at = excluded.reset_at`,
+      [key, nextReset]
+    );
+    return { ok: true };
+  }
+
+  if (row.count >= limit) {
+    return {
+      ok: false,
+      retryAfterSec: Math.max(1, Math.ceil((resetAt - now) / 1000)),
+    };
+  }
+
+  await sql("update rate_limits set count = count + 1 where key = $1", [key]);
   return { ok: true };
 }
