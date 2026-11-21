@@ -69,7 +69,8 @@ function trustedOriginFromHost(hostHeader: string | null): string | null {
   if (
     host === "web.gotuk.pt" ||
     host === "gotuk.pt" ||
-    host === "www.gotuk.pt"
+    host === "www.gotuk.pt" ||
+    host === "web.gotukapp.workers.dev"
   ) {
     return `https://${host}`;
   }

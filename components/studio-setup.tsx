@@ -26,7 +26,10 @@ export function StudioSetupNotice({ message }: { message: string }) {
           </li>
           <li>
             Redeploy:{" "}
-            <code className="rounded bg-[#f3f1ea] px-1">npm run deploy:cf</code>
+            <code className="rounded bg-[#f3f1ea] px-1">
+              npm run deploy:cf
+            </code>{" "}
+            (preview at web.gotukapp.workers.dev)
           </li>
         </ol>
       </div>

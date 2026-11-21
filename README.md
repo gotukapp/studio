@@ -45,9 +45,11 @@ npx wrangler secret put OPENAI_API_KEY   # optional
 npm run deploy:cf
 ```
 
+Worker preview URL: **https://web.gotukapp.workers.dev**
+
 ### 5. Attach `web.gotuk.pt`
 
-Workers & Pages → **gotuk** → Domains → add **web.gotuk.pt**.
+Workers & Pages → **web** → Domains → add **web.gotuk.pt**.
 
 ### 6. First editor
 
