@@ -43,32 +43,44 @@ function looksLikeSiteContent(value: unknown): value is SiteContent {
   );
 }
 
+function openaiErrorMessage(error: unknown) {
+  if (!(error instanceof Error)) return "OpenAI request failed";
+  const anyErr = error as Error & {
+    status?: number;
+    error?: { message?: string };
+    message?: string;
+  };
+  return (
+    anyErr.error?.message ||
+    anyErr.message ||
+    "OpenAI request failed"
+  ).slice(0, 300);
+}
+
 async function generateWithOpenAI(
   messages: GenerateRequest["messages"],
   current: SiteContent
 ) {
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const model = process.env.OPENAI_MODEL || "gpt-6-luna";
   const latest =
     [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
-  const completion = await client.chat.completions.create({
-    model: process.env.OPENAI_MODEL || "gpt-6-luna",
-    temperature: 0.35,
-    response_format: { type: "json_object" },
-    messages: [
-      { role: "system", content: SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: JSON.stringify({
-          request: latest,
-          history: messages.slice(-8),
-          currentContent: current,
-        }),
-      },
-    ],
+  // gpt-6-luna is a reasoning model — use Responses API with effort "none"
+  // so JSON edits stay fast and Chat Completions quirks are avoided.
+  const response = await client.responses.create({
+    model,
+    reasoning: { effort: "none" },
+    instructions: SYSTEM_PROMPT,
+    text: { format: { type: "json_object" } },
+    input: JSON.stringify({
+      request: latest,
+      history: messages.slice(-8),
+      currentContent: current,
+    }),
   });
 
-  const raw = completion.choices[0]?.message?.content ?? "{}";
+  const raw = response.output_text?.trim() || "{}";
   const parsed = extractJson(raw) as {
     assistantMessage?: string;
     content?: unknown;
@@ -148,22 +160,29 @@ export async function POST(request: Request) {
     looksLikeSiteContent(body.content) ? body.content : getDefaultContent()
   );
 
-  try {
-    if (process.env.OPENAI_API_KEY) {
-      const result = await generateWithOpenAI(body.messages, current);
-      return Response.json(result, {
-        headers: { "cache-control": "private, no-store" },
-      });
-    }
-  } catch (error) {
-    console.error("OpenAI generate failed, falling back to mock", error);
+  if (!process.env.OPENAI_API_KEY) {
+    const mock = mockEditContent(latest, current);
+    return Response.json(
+      { ...mock, content: sanitizeSiteContent(mock.content) },
+      { headers: { "cache-control": "private, no-store" } }
+    );
   }
 
-  const mock = mockEditContent(latest, current);
-  return Response.json(
-    { ...mock, content: sanitizeSiteContent(mock.content) },
-    {
+  try {
+    const result = await generateWithOpenAI(body.messages, current);
+    return Response.json(result, {
       headers: { "cache-control": "private, no-store" },
-    }
-  );
+    });
+  } catch (error) {
+    console.error("OpenAI generate failed", error);
+    return Response.json(
+      {
+        error: `AI edit failed: ${openaiErrorMessage(error)}`,
+      },
+      {
+        status: 502,
+        headers: { "cache-control": "private, no-store" },
+      }
+    );
+  }
 }
