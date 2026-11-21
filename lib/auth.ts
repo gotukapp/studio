@@ -26,8 +26,12 @@ type UserRow = {
   email: string;
   password_hash: string;
   name: string;
-  email_verified: boolean;
+  email_verified: number | boolean;
 };
+
+function isEmailVerified(value: number | boolean | null | undefined) {
+  return value === true || value === 1;
+}
 
 /** Ephemeral local-only secret — never a fixed published string. */
 let localDevSecret: string | undefined;
@@ -111,7 +115,7 @@ export async function createUser(input: {
       .replace(/[._-]+/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
   await sql(
-    "insert into users (id, email, password_hash, name, email_verified) values ($1, $2, $3, $4, false)",
+    "insert into users (id, email, password_hash, name, email_verified) values ($1, $2, $3, $4, 0)",
     [id, email, hashPassword(input.password), name]
   );
   return { id, email, name } satisfies StudioUser;
@@ -158,7 +162,7 @@ export async function verifyEmailToken(token: string) {
     throw new Error("Invalid or expired verification link");
   }
 
-  await sql("update users set email_verified = true where id = $1", [
+  await sql("update users set email_verified = 1 where id = $1", [
     row.user_id,
   ]);
   await sql("delete from email_verification_tokens where user_id = $1", [
@@ -222,7 +226,11 @@ async function activeUserFromToken(payload: {
   const row = rows[0];
   if (!row) return null;
   const email = normalizeEmail(row.email);
-  if (!row.email_verified || email !== emailClaim || !isAllowedEmail(email)) {
+  if (
+    !isEmailVerified(row.email_verified) ||
+    email !== emailClaim ||
+    !isAllowedEmail(email)
+  ) {
     return null;
   }
   return { id: row.id, email, name: row.name };

@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       { status: 401 }
     );
   }
-  if (!row.email_verified) {
+  if (!(row.email_verified === true || row.email_verified === 1)) {
     return Response.json(
       {
         error:

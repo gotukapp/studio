@@ -1,4 +1,4 @@
-import { hasPostgres, sql } from "@/lib/db";
+import { hasDatabase, sql } from "@/lib/db";
 
 type Bucket = { count: number; resetAt: number };
 
@@ -27,15 +27,15 @@ function memoryCheck(
 }
 
 /**
- * Shared rate limit. Uses Postgres when DATABASE_URL is set so limits
- * apply across instances; falls back to process memory locally.
+ * Shared rate limit. Uses D1 (or local SQLite) when available so limits
+ * apply across isolates; falls back to process memory otherwise.
  */
 export async function checkRateLimit(
   key: string,
   limit = 20,
   windowMs = 10 * 60 * 1000
 ): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
-  if (!(await hasPostgres())) {
+  if (!(await hasDatabase())) {
     return memoryCheck(key, limit, windowMs);
   }
 

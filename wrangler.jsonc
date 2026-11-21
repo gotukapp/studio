@@ -14,13 +14,14 @@
       "service": "gotuk"
     }
   ],
-  // After creating Hyperdrive in the Cloudflare dashboard, uncomment and set the id:
-  // "hyperdrive": [
-  //   {
-  //     "binding": "HYPERDRIVE",
-  //     "id": "YOUR_HYPERDRIVE_ID"
-  //   }
-  // ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gotuk",
+      "database_id": "213178c7-b4c5-4382-b3da-08d1d6a2027c",
+      "migrations_dir": "migrations"
+    }
+  ],
   "vars": {
     "APP_URL": "https://web.gotuk.pt"
   }
