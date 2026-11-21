@@ -52,7 +52,7 @@ async function generateWithOpenAI(
     [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
   const completion = await client.chat.completions.create({
-    model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+    model: process.env.OPENAI_MODEL || "gpt-6-luna",
     temperature: 0.35,
     response_format: { type: "json_object" },
     messages: [

@@ -23,6 +23,7 @@
     }
   ],
   "vars": {
-    "APP_URL": "https://web.gotuk.pt"
+    "APP_URL": "https://web.gotuk.pt",
+    "OPENAI_MODEL": "gpt-6-luna"
   }
 }
