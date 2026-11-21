@@ -24,6 +24,7 @@
   ],
   "vars": {
     "APP_URL": "https://web.gotuk.pt",
-    "OPENAI_MODEL": "gpt-6-luna"
+    "OPENAI_MODEL": "gpt-6-luna",
+    "EMAIL_FROM": "gotuk@mail.gotuk.pt"
   }
 }
