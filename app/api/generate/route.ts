@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { requireSessionUser } from "@/lib/auth";
 import { mockEditContent } from "@/lib/mock-generate";
+import { buildResponsesEditInput } from "@/lib/openai-edit-input";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { sanitizeSiteContent } from "@/lib/safe-urls";
@@ -63,8 +64,6 @@ async function generateWithOpenAI(
 ) {
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   const model = process.env.OPENAI_MODEL || "gpt-6-luna";
-  const latest =
-    [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
   // gpt-6-luna is a reasoning model — use Responses API with effort "none"
   // so JSON edits stay fast and Chat Completions quirks are avoided.
@@ -73,11 +72,7 @@ async function generateWithOpenAI(
     reasoning: { effort: "none" },
     instructions: SYSTEM_PROMPT,
     text: { format: { type: "json_object" } },
-    input: JSON.stringify({
-      request: latest,
-      history: messages.slice(-8),
-      currentContent: current,
-    }),
+    input: buildResponsesEditInput(messages, current),
   });
 
   const raw = response.output_text?.trim() || "{}";
