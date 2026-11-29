@@ -11,7 +11,7 @@ export function AppVersion({
   return (
     <span
       className={`font-mono text-[10px] tracking-wide ${color} ${className}`}
-      title="App version"
+      title="Build commit"
     >
       {appVersionLabel()}
     </span>
