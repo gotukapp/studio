@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AppVersion } from "@/components/app-version";
 import { Button } from "@/components/ui/button";
 
 export function StudioResetPasswordForm({ token }: { token: string }) {
@@ -117,6 +118,7 @@ export function StudioResetPasswordForm({ token }: { token: string }) {
         >
           Back to sign in
         </Link>
+        <AppVersion className="mt-4 block text-center" />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AppVersion } from "@/components/app-version";
 import { Button } from "@/components/ui/button";
 import {
   ALLOWED_EMAIL_DOMAINS,
@@ -224,6 +225,7 @@ export function StudioLoginForm() {
         >
           Back to public site
         </Link>
+        <AppVersion className="mt-4 block text-center" />
       </div>
     </div>
   );

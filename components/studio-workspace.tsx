@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { AppVersion } from "@/components/app-version";
 import { ChatPanel } from "@/components/chat-panel";
 import { ContentProvider, useSiteContent } from "@/components/site/content-provider";
 import { HomePage } from "@/components/site/home-page";
@@ -121,6 +122,7 @@ function StudioInner({
             {viewer.email ? ` · ${viewer.email}` : ""} · edits stay in this
             browser
           </p>
+          <AppVersion className="mt-1 block" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
