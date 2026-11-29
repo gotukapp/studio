@@ -81,7 +81,8 @@ npm run preview:cf
 
 - Public pages stay open.
 - Studio accounts must use `@gotuk.pt` or `@frotaweb.com` and confirm email.
-- Login / register / generate are rate-limited (D1-backed in production).
+- Forgot password sends a one-hour reset link to `/admin/reset`.
+- Login / register / forgot / reset / generate are rate-limited (D1-backed in production).
 
 ## Content edits
 
