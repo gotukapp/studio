@@ -47,6 +47,8 @@ npm run deploy:cf
 
 Worker preview URL: **https://web.gotukapp.workers.dev**
 
+Worker Previews (`npx wrangler preview`) read the `previews` block in [`wrangler.jsonc`](wrangler.jsonc) — not production `vars` / D1. Create a separate D1 (`gotuk-preview`) when you want Preview data isolated from production, then point `previews.d1_databases` at that `database_id`.
+
 ### 5. Attach `web.gotuk.pt`
 
 Workers & Pages → **web** → Domains → add **web.gotuk.pt**.
