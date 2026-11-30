@@ -12,10 +12,11 @@ export function GuidesPage({ locale }: { locale: Locale }) {
     <>
       <section className="relative min-h-[60svh] overflow-hidden bg-[#1a1a1a]">
         <Image
-          src="/gotuk/about-hero.webp"
+          src={content.images.guidesHero}
           alt=""
           fill
           priority
+          unoptimized={content.images.guidesHero.startsWith("/api/media/")}
           className="object-cover opacity-50"
           sizes="100vw"
         />

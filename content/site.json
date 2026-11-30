@@ -12,32 +12,82 @@
     "playStoreUrl": "https://play.google.com/store",
     "partnerName": "Associação Nacional de Condutores de Animação Turística"
   },
+  "images": {
+    "homeHero": "/gotuk/hero.webp",
+    "homeSection": "/gotuk/section.webp",
+    "aboutHero": "/gotuk/about-hero.webp",
+    "gotukersHero": "/gotuk/launch.jpg",
+    "gotukersFeature": "/gotuk/tuk.webp",
+    "guidesHero": "/gotuk/about-hero.webp"
+  },
   "seo": {
     "pt": {
       "title": "GoTuk — Andar ou conduzir Tuk-Tuks em Lisboa",
       "description": "Reserva passeios de tuk-tuk em Lisboa com guias locais. GoNow no momento ou Book Tour com antecedência. App de mobilidade a pedido.",
-      "keywords": ["tuk-tuk Lisboa", "GoTuk", "passeios Lisboa", "mobilidade turística", "guias locais"]
+      "keywords": [
+        "tuk-tuk Lisboa",
+        "GoTuk",
+        "passeios Lisboa",
+        "mobilidade turística",
+        "guias locais"
+      ]
     },
     "en": {
       "title": "GoTuk — Ride or Drive Tuk-Tuks in Lisbon",
       "description": "Book tuk-tuk rides in Lisbon with local guides. GoNow same-day or Book Tour ahead. On-demand mobility app.",
-      "keywords": ["tuk-tuk Lisbon", "GoTuk", "Lisbon tours", "local guides", "mobility app"]
+      "keywords": [
+        "tuk-tuk Lisbon",
+        "GoTuk",
+        "Lisbon tours",
+        "local guides",
+        "mobility app"
+      ]
     }
   },
   "nav": {
     "pt": [
-      { "href": "/pt", "label": "Início" },
-      { "href": "/pt/gotukers", "label": "GoTukers" },
-      { "href": "/pt/guias", "label": "Guias" },
-      { "href": "/pt/sobre", "label": "Sobre" },
-      { "href": "/pt/contacto", "label": "Contacto" }
+      {
+        "href": "/pt",
+        "label": "Início"
+      },
+      {
+        "href": "/pt/gotukers",
+        "label": "GoTukers"
+      },
+      {
+        "href": "/pt/guias",
+        "label": "Guias"
+      },
+      {
+        "href": "/pt/sobre",
+        "label": "Sobre"
+      },
+      {
+        "href": "/pt/contacto",
+        "label": "Contacto"
+      }
     ],
     "en": [
-      { "href": "/en", "label": "Home" },
-      { "href": "/en/gotukers", "label": "GoTukers" },
-      { "href": "/en/guides", "label": "Guides" },
-      { "href": "/en/about", "label": "About" },
-      { "href": "/en/contact", "label": "Contact" }
+      {
+        "href": "/en",
+        "label": "Home"
+      },
+      {
+        "href": "/en/gotukers",
+        "label": "GoTukers"
+      },
+      {
+        "href": "/en/guides",
+        "label": "Guides"
+      },
+      {
+        "href": "/en/about",
+        "label": "About"
+      },
+      {
+        "href": "/en/contact",
+        "label": "Contact"
+      }
     ]
   },
   "home": {

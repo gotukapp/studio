@@ -12,10 +12,11 @@ export function AboutPage({ locale }: { locale: Locale }) {
     <>
       <section className="relative min-h-[55svh] overflow-hidden bg-[#1a1a1a]">
         <Image
-          src="/gotuk/about-hero.webp"
+          src={content.images.aboutHero}
           alt=""
           fill
           priority
+          unoptimized={content.images.aboutHero.startsWith("/api/media/")}
           className="object-cover opacity-60"
           sizes="100vw"
         />
