@@ -30,4 +30,12 @@ export const SCHEMA_STATEMENTS = [
 )`,
   `create index if not exists password_reset_tokens_user_idx
   on password_reset_tokens (user_id)`,
+  `create table if not exists lovable_projects (
+  user_id text primary key references users (id) on delete cascade,
+  workspace_id text not null,
+  project_id text not null unique,
+  created_at text not null default (datetime('now'))
+)`,
+  `create index if not exists lovable_projects_project_idx
+  on lovable_projects (project_id)`,
 ] as const;
