@@ -14,8 +14,18 @@ const MAX_MESSAGE_CHARS = 4_000;
 
 type ChatRole = "user" | "assistant";
 
+type GenerateAttachment = {
+  url: string;
+  contentType?: string;
+  name?: string;
+};
+
 type GenerateRequest = {
-  messages: Array<{ role: ChatRole; content: string }>;
+  messages: Array<{
+    role: ChatRole;
+    content: string;
+    attachments?: GenerateAttachment[];
+  }>;
   content?: SiteContent;
 };
 
@@ -143,11 +153,38 @@ export async function POST(request: Request) {
     ) {
       return Response.json({ error: "Invalid message payload" }, { status: 400 });
     }
+    if (message.attachments) {
+      if (!Array.isArray(message.attachments) || message.attachments.length > 4) {
+        return Response.json(
+          { error: "At most 4 attachments per message" },
+          { status: 400 }
+        );
+      }
+      for (const file of message.attachments) {
+        if (
+          !file ||
+          typeof file.url !== "string" ||
+          !(
+            file.url.startsWith("/api/media/uploads/") ||
+            file.url.startsWith("/gotuk/") ||
+            /^https:\/\//i.test(file.url)
+          )
+        ) {
+          return Response.json(
+            { error: "Invalid attachment URL" },
+            { status: 400 }
+          );
+        }
+      }
+    }
   }
 
-  const latest =
-    [...body.messages].reverse().find((m) => m.role === "user")?.content ?? "";
-  if (!latest.trim()) {
+  const latestUser = [...body.messages]
+    .reverse()
+    .find((m) => m.role === "user");
+  const latest = latestUser?.content ?? "";
+  const latestAttachments = latestUser?.attachments ?? [];
+  if (!latest.trim() && latestAttachments.length === 0) {
     return Response.json({ error: "prompt is empty" }, { status: 400 });
   }
 
@@ -156,7 +193,11 @@ export async function POST(request: Request) {
   );
 
   if (!process.env.OPENAI_API_KEY) {
-    const mock = mockEditContent(latest, current);
+    const mock = mockEditContent(
+      latest || "update image",
+      current,
+      latestAttachments
+    );
     return Response.json(
       { ...mock, content: sanitizeSiteContent(mock.content) },
       { headers: { "cache-control": "private, no-store" } }

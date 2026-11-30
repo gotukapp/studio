@@ -9,6 +9,7 @@ Marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand tuk-tuk mobili
 - `/admin` editor with email auth (`@gotuk.pt` or `@frotaweb.com`) + verification email
 - OpenAI when `OPENAI_API_KEY` is set; otherwise mock content edits
 - **Cloudflare D1** for Studio accounts (local SQLite file when developing with `npm run dev`)
+- Studio chat **image attachments** (local `.data/uploads` or Cloudflare R2 `gotuk-media`)
 - Cloudflare Workers deploy via OpenNext (`npm run deploy:cf`)
 
 ## Deploy on Cloudflare (`web.gotuk.pt`)
@@ -19,13 +20,14 @@ Marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand tuk-tuk mobili
 npx wrangler login
 ```
 
-### 2. Create D1
+### 2. Create D1 + R2 media bucket
 
 ```bash
 npx wrangler d1 create gotuk
+npx wrangler r2 bucket create gotuk-media
 ```
 
-Copy the returned `database_id` into [`wrangler.jsonc`](wrangler.jsonc) (replace `local-gotuk-placeholder`).
+Copy the D1 `database_id` into [`wrangler.jsonc`](wrangler.jsonc). The R2 bucket name must match `gotuk-media` (binding `MEDIA`) for Studio image uploads on Cloudflare. Locally, uploads go to `.data/uploads/` without R2.
 
 ### 3. Migrate + secrets
 

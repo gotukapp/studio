@@ -9,7 +9,7 @@ import { ContentProvider, useSiteContent } from "@/components/site/content-provi
 import { HomePage } from "@/components/site/home-page";
 import { getDefaultContent } from "@/lib/site-content";
 import type { SiteContent } from "@/lib/site-types";
-import type { ChatMessage } from "@/lib/types";
+import type { ChatAttachment, ChatMessage } from "@/lib/types";
 
 function createId() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -52,10 +52,20 @@ function StudioInner({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: nextMessages.map(({ role, content: text }) => ({
-            role,
-            content: text,
-          })),
+          messages: nextMessages.map(
+            ({ role, content: text, attachments }) => ({
+              role,
+              content: text,
+              attachments:
+                role === "user" && attachments?.length
+                  ? attachments.map(({ url, contentType, name }) => ({
+                      url,
+                      contentType,
+                      name,
+                    }))
+                  : undefined,
+            })
+          ),
           content: current,
         }),
       });
@@ -87,11 +97,12 @@ function StudioInner({
     }
   }
 
-  function handleSend(prompt: string) {
+  function handleSend(prompt: string, attachments: ChatAttachment[] = []) {
     const userMessage: ChatMessage = {
       id: createId(),
       role: "user",
       content: prompt,
+      attachments: attachments.length ? attachments : undefined,
     };
     const nextMessages = [...messages, userMessage];
     setMessages(nextMessages);
