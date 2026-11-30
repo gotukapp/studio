@@ -1,16 +1,20 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isPublishedRuntime } from "@/lib/runtime";
+import { SCHEMA_STATEMENTS } from "@/lib/schema-sql";
 
 type D1Prepared = {
   bind: (...values: unknown[]) => {
     all: () => Promise<{ results: unknown[] }>;
     run: () => Promise<unknown>;
   };
+  all: () => Promise<{ results: unknown[] }>;
+  run: () => Promise<unknown>;
 };
 
 type D1Database = {
   prepare: (query: string) => D1Prepared;
+  batch?: (statements: D1Prepared[]) => Promise<unknown>;
 };
 
 type LocalDatabase = {
@@ -18,9 +22,11 @@ type LocalDatabase = {
     all: (...values: unknown[]) => unknown[];
     run: (...values: unknown[]) => unknown;
   };
+  exec: (sql: string) => unknown;
 };
 
 let d1: D1Database | undefined | null;
+let d1SchemaReady: Promise<void> | undefined;
 let localDb: LocalDatabase | undefined;
 let localReady: Promise<LocalDatabase> | undefined;
 
@@ -34,21 +40,34 @@ function toSqlite(text: string, params: unknown[]) {
   return { sql, values };
 }
 
+async function ensureD1Schema(db: D1Database) {
+  d1SchemaReady ??= (async () => {
+    for (const statement of SCHEMA_STATEMENTS) {
+      await db.prepare(statement).run();
+    }
+  })().catch((error: unknown) => {
+    d1SchemaReady = undefined;
+    throw error;
+  });
+  await d1SchemaReady;
+}
+
 async function getD1(): Promise<D1Database | null> {
-  if (d1 !== undefined) return d1;
+  if (d1 !== undefined) {
+    if (d1) await ensureD1Schema(d1);
+    return d1;
+  }
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const { env } = await getCloudflareContext({ async: true });
     const binding = (env as { DB?: D1Database }).DB;
-    if (binding) {
-      d1 = binding;
-      return d1;
-    }
+    d1 = binding ?? null;
   } catch {
     // Not running inside Cloudflare / OpenNext bindings.
+    d1 = null;
   }
-  d1 = null;
-  return null;
+  if (d1) await ensureD1Schema(d1);
+  return d1;
 }
 
 async function getLocalDb(): Promise<LocalDatabase> {
@@ -60,12 +79,8 @@ async function getLocalDb(): Promise<LocalDatabase> {
     const db = new Database(path);
     db.pragma("journal_mode = WAL");
     db.pragma("foreign_keys = ON");
-    const { readdir, readFile } = await import("node:fs/promises");
-    const files = (await readdir("migrations").catch(() => []))
-      .filter((f) => f.endsWith(".sql"))
-      .sort();
-    for (const file of files) {
-      db.exec(await readFile(`migrations/${file}`, "utf8"));
+    for (const statement of SCHEMA_STATEMENTS) {
+      db.exec(statement);
     }
     localDb = db as unknown as LocalDatabase;
     return localDb;

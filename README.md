@@ -37,6 +37,8 @@ npx wrangler secret put EMAIL_FROM
 npx wrangler secret put OPENAI_API_KEY   # optional
 ```
 
+Studio also applies schema with `CREATE TABLE IF NOT EXISTS` on first D1 use (so new tables like `password_reset_tokens` appear without a manual migrate). Prefer `npm run migrate:remote` in CI/deploy so Wrangler’s migration history stays in sync.
+
 `APP_URL` is already `https://web.gotuk.pt` in `wrangler.jsonc`.
 
 ### 4. Deploy
