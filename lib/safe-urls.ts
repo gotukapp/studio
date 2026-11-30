@@ -1,4 +1,4 @@
-import { sanitizeMediaUrl } from "@/lib/media";
+import { sanitizeMediaUrl } from "@/lib/media-urls";
 import type { SiteContent } from "@/lib/site-types";
 
 const BLOCKED = /^(javascript|data|vbscript|file):/i;

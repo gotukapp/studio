@@ -2,6 +2,9 @@ import { mkdirSync } from "node:fs";
 import { writeFile, readFile, access } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { publicMediaPath } from "@/lib/media-urls";
+
+export { publicMediaPath, sanitizeMediaUrl } from "@/lib/media-urls";
 
 export const MEDIA_MAX_BYTES = 4 * 1024 * 1024;
 export const MEDIA_ALLOWED_TYPES = new Set([
@@ -53,10 +56,6 @@ async function getR2(): Promise<R2Bucket | null> {
 
 function localPathFor(key: string) {
   return join(process.cwd(), ".data", "uploads", key);
-}
-
-export function publicMediaPath(key: string) {
-  return `/api/media/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 export async function storeMediaObject(input: {
@@ -124,15 +123,4 @@ export async function readMediaObject(
           ? "image/gif"
           : "image/jpeg";
   return { bytes, contentType };
-}
-
-/** Allow same-origin media paths and bundled public assets. */
-export function sanitizeMediaUrl(value: unknown, fallback: string): string {
-  if (typeof value !== "string") return fallback;
-  const trimmed = value.trim();
-  if (!trimmed) return fallback;
-  if (trimmed.startsWith("/gotuk/")) return trimmed;
-  if (trimmed.startsWith("/api/media/uploads/")) return trimmed;
-  if (/^https:\/\//i.test(trimmed)) return trimmed;
-  return fallback;
 }
