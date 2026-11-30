@@ -45,6 +45,8 @@ npx wrangler secret put OPENAI_API_KEY   # optional
 npm run deploy:cf
 ```
 
+`npm run build` runs OpenNext Cloudflare and writes `.open-next/worker.js` (required by `npx wrangler preview`). Use `npm run build:next` for a Next-only build.
+
 Worker preview URL: **https://web.gotukapp.workers.dev**
 
 Worker Previews (`npx wrangler preview`) read the `previews` block in [`wrangler.jsonc`](wrangler.jsonc) — not production `vars` / D1. Create a separate D1 (`gotuk-preview`) when you want Preview data isolated from production, then point `previews.d1_databases` at that `database_id`.
