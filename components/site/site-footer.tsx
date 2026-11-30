@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AppVersion } from "@/components/app-version";
 import { useSiteContent } from "@/components/site/content-provider";
 import type { Locale } from "@/lib/site-types";
 
@@ -21,6 +22,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <p className="mt-4 text-xs text-white/45">
             © {year} {content.brand.name}. {content.footer[locale].rights}
           </p>
+          <AppVersion tone="dark" className="mt-2 block" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

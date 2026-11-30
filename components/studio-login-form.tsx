@@ -3,21 +3,24 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AppVersion } from "@/components/app-version";
 import { Button } from "@/components/ui/button";
 import {
   ALLOWED_EMAIL_DOMAINS,
   allowedEmailDomainsLabel,
 } from "@/lib/auth-shared";
 
+type Mode = "login" | "register" | "forgot";
+
 export function StudioLoginForm() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [devVerifyUrl, setDevVerifyUrl] = useState<string | null>(null);
+  const [devLink, setDevLink] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function submit(event: FormEvent) {
@@ -25,22 +28,30 @@ export function StudioLoginForm() {
     setLoading(true);
     setError(null);
     setNotice(null);
-    setDevVerifyUrl(null);
+    setDevLink(null);
     try {
-      const response = await fetch(
-        mode === "login" ? "/api/auth/login" : "/api/auth/register",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            mode === "login" ? { email, password } : { email, password, name }
-          ),
-        }
-      );
+      const endpoint =
+        mode === "login"
+          ? "/api/auth/login"
+          : mode === "register"
+            ? "/api/auth/register"
+            : "/api/auth/forgot-password";
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          mode === "login"
+            ? { email, password }
+            : mode === "register"
+              ? { email, password, name }
+              : { email }
+        ),
+      });
       const data = (await response.json()) as {
         error?: string;
         message?: string;
         verificationUrl?: string;
+        resetUrl?: string;
       };
       if (!response.ok) {
         throw new Error(data.error || "Authentication failed");
@@ -50,8 +61,16 @@ export function StudioLoginForm() {
           data.message ||
             "Check your email for a confirmation link before signing in."
         );
-        setDevVerifyUrl(data.verificationUrl || null);
+        setDevLink(data.verificationUrl || null);
         setMode("login");
+        return;
+      }
+      if (mode === "forgot") {
+        setNotice(
+          data.message ||
+            "If that email has a Studio account, we sent a password reset link."
+        );
+        setDevLink(data.resetUrl || null);
         return;
       }
       router.refresh();
@@ -69,31 +88,33 @@ export function StudioLoginForm() {
           GoTuk Studio
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#4b5563]">
-          Sign in with a work email ending in{" "}
-          <strong>{allowedEmailDomainsLabel()}</strong>. New accounts must
-          confirm the email we send.
+          {mode === "forgot"
+            ? "Enter your work email and we’ll send a reset link."
+            : `Sign in with a work email ending in ${allowedEmailDomainsLabel()}. New accounts must confirm the email we send.`}
         </p>
 
-        <div className="mt-5 flex gap-2 rounded-full bg-[#f3f1ea] p-1">
-          <button
-            type="button"
-            onClick={() => setMode("login")}
-            className={`flex-1 rounded-full px-3 py-2 text-sm font-medium ${
-              mode === "login" ? "bg-white shadow-sm" : "text-[#6b7280]"
-            }`}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("register")}
-            className={`flex-1 rounded-full px-3 py-2 text-sm font-medium ${
-              mode === "register" ? "bg-white shadow-sm" : "text-[#6b7280]"
-            }`}
-          >
-            Create account
-          </button>
-        </div>
+        {mode !== "forgot" ? (
+          <div className="mt-5 flex gap-2 rounded-full bg-[#f3f1ea] p-1">
+            <button
+              type="button"
+              onClick={() => setMode("login")}
+              className={`flex-1 rounded-full px-3 py-2 text-sm font-medium ${
+                mode === "login" ? "bg-white shadow-sm" : "text-[#6b7280]"
+              }`}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("register")}
+              className={`flex-1 rounded-full px-3 py-2 text-sm font-medium ${
+                mode === "register" ? "bg-white shadow-sm" : "text-[#6b7280]"
+              }`}
+            >
+              Create account
+            </button>
+          </div>
+        ) : null}
 
         <form onSubmit={submit} className="mt-5 space-y-3">
           {mode === "register" ? (
@@ -120,31 +141,33 @@ export function StudioLoginForm() {
               autoComplete="email"
             />
           </label>
-          <label className="block text-sm">
-            <span className="mb-1.5 block text-[#4b5563]">Password</span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-black/10 px-3 py-2.5 outline-none focus:border-[#F5C518]"
-              placeholder="At least 8 characters"
-              autoComplete={
-                mode === "login" ? "current-password" : "new-password"
-              }
-            />
-          </label>
+          {mode !== "forgot" ? (
+            <label className="block text-sm">
+              <span className="mb-1.5 block text-[#4b5563]">Password</span>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl border border-black/10 px-3 py-2.5 outline-none focus:border-[#F5C518]"
+                placeholder="At least 8 characters"
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
+              />
+            </label>
+          ) : null}
           {notice ? (
             <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
               {notice}
             </p>
           ) : null}
-          {devVerifyUrl ? (
+          {devLink ? (
             <p className="break-all rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              Local only — confirmation link:{" "}
-              <a className="underline" href={devVerifyUrl}>
-                {devVerifyUrl}
+              Local only — link:{" "}
+              <a className="underline" href={devLink}>
+                {devLink}
               </a>
             </p>
           ) : null}
@@ -162,16 +185,47 @@ export function StudioLoginForm() {
               ? "Please wait…"
               : mode === "login"
                 ? "Sign in"
-                : "Create account"}
+                : mode === "register"
+                  ? "Create account"
+                  : "Send reset link"}
           </Button>
         </form>
 
+        {mode === "login" ? (
+          <button
+            type="button"
+            onClick={() => {
+              setMode("forgot");
+              setError(null);
+              setNotice(null);
+              setDevLink(null);
+            }}
+            className="mt-4 w-full text-center text-sm text-[#6b7280] hover:text-[#1a1a1a]"
+          >
+            Forgot password?
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setMode("login");
+              setError(null);
+              setNotice(null);
+              setDevLink(null);
+            }}
+            className="mt-4 w-full text-center text-sm text-[#6b7280] hover:text-[#1a1a1a]"
+          >
+            Back to sign in
+          </button>
+        )}
+
         <Link
           href="/pt"
-          className="mt-5 block text-center text-sm text-[#6b7280] hover:text-[#1a1a1a]"
+          className="mt-3 block text-center text-sm text-[#6b7280] hover:text-[#1a1a1a]"
         >
           Back to public site
         </Link>
+        <AppVersion className="mt-4 block text-center" />
       </div>
     </div>
   );

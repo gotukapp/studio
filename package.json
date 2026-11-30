@@ -4,13 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3417",
-    "build": "next build",
+    "build": "node scripts/build.mjs",
+    "build:next": "node scripts/write-build-info.mjs && next build",
+    "predev": "node scripts/write-build-info.mjs",
     "migrate:local": "wrangler d1 migrations apply gotuk --local",
     "migrate:remote": "wrangler d1 migrations apply gotuk --remote",
     "start": "next start --port 3417",
     "lint": "eslint",
-    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview:cf": "npm run build && wrangler preview",
+    "deploy:cf": "npm run build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {

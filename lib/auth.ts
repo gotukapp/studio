@@ -14,6 +14,7 @@ export { ALLOWED_EMAIL_DOMAINS, allowedEmailDomainsLabel, isPublishedRuntime };
 const COOKIE_NAME = "gotuk_studio_session";
 const SESSION_DAYS = 14;
 const VERIFY_HOURS = 24;
+const RESET_HOURS = 1;
 
 export type StudioUser = {
   id: string;
@@ -166,6 +167,75 @@ export async function verifyEmailToken(token: string) {
     row.user_id,
   ]);
   await sql("delete from email_verification_tokens where user_id = $1", [
+    row.user_id,
+  ]);
+
+  const users = await sql<UserRow>(
+    "select id, email, password_hash, name, email_verified from users where id = $1 limit 1",
+    [row.user_id]
+  );
+  const user = users[0];
+  if (!user) throw new Error("Account not found");
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+  } satisfies StudioUser;
+}
+
+export async function createPasswordResetToken(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + RESET_HOURS * 60 * 60 * 1000);
+  await sql("delete from password_reset_tokens where user_id = $1", [userId]);
+  await sql(
+    "insert into password_reset_tokens (token, user_id, expires_at) values ($1, $2, $3)",
+    [token, userId, expiresAt.toISOString()]
+  );
+  return token;
+}
+
+export async function sendPasswordResetEmail(input: {
+  request: Request;
+  user: StudioUser;
+  token: string;
+}) {
+  const origin = appOriginFromRequest(input.request);
+  const resetUrl = `${origin}/admin/reset?token=${encodeURIComponent(input.token)}`;
+  const result = await sendEmail({
+    to: input.user.email,
+    subject: "Reset your GoTuk Studio password",
+    text: `Reset your Studio password:\n\n${resetUrl}\n\nThis link expires in ${RESET_HOURS} hour.`,
+    html: `<p>Reset your GoTuk Studio password:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>This link expires in ${RESET_HOURS} hour.</p>`,
+  });
+  return { ...result, resetUrl };
+}
+
+export async function resetPasswordWithToken(input: {
+  token: string;
+  password: string;
+}) {
+  if (input.password.length < 8) {
+    throw new Error("Password must be at least 8 characters");
+  }
+
+  const rows = await sql<{ user_id: string; expires_at: string }>(
+    "select user_id, expires_at from password_reset_tokens where token = $1 limit 1",
+    [input.token]
+  );
+  const row = rows[0];
+  if (!row) throw new Error("Invalid or expired reset link");
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    await sql("delete from password_reset_tokens where token = $1", [
+      input.token,
+    ]);
+    throw new Error("Invalid or expired reset link");
+  }
+
+  await sql("update users set password_hash = $1, email_verified = 1 where id = $2", [
+    hashPassword(input.password),
+    row.user_id,
+  ]);
+  await sql("delete from password_reset_tokens where user_id = $1", [
     row.user_id,
   ]);
 
