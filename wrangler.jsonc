@@ -22,6 +22,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "gotuk-media"
+    }
+  ],
   "vars": {
     "APP_URL": "https://web.gotuk.pt",
     "OPENAI_MODEL": "gpt-6-luna",
@@ -42,6 +48,12 @@
         "database_name": "gotuk",
         "database_id": "213178c7-b4c5-4382-b3da-08d1d6a2027c",
         "migrations_dir": "migrations"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "MEDIA",
+        "bucket_name": "gotuk-media"
       }
     ]
   }

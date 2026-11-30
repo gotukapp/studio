@@ -1,6 +1,16 @@
+import { sanitizeMediaUrl } from "@/lib/media-urls";
 import type { SiteContent } from "@/lib/site-types";
 
 const BLOCKED = /^(javascript|data|vbscript|file):/i;
+
+const DEFAULT_IMAGES = {
+  homeHero: "/gotuk/hero.webp",
+  homeSection: "/gotuk/section.webp",
+  aboutHero: "/gotuk/about-hero.webp",
+  gotukersHero: "/gotuk/launch.jpg",
+  gotukersFeature: "/gotuk/tuk.webp",
+  guidesHero: "/gotuk/about-hero.webp",
+} as const;
 
 /** Allow http(s), mailto, tel, relative paths, and in-page hashes. */
 export function sanitizeHref(value: unknown): string {
@@ -23,6 +33,7 @@ function mapNav(
 
 /** Strip unsafe URL schemes from model-produced site content. */
 export function sanitizeSiteContent(content: SiteContent): SiteContent {
+  const images = content.images ?? DEFAULT_IMAGES;
   return {
     ...content,
     brand: {
@@ -30,6 +41,26 @@ export function sanitizeSiteContent(content: SiteContent): SiteContent {
       whatsappHref: sanitizeHref(content.brand.whatsappHref),
       appStoreUrl: sanitizeHref(content.brand.appStoreUrl),
       playStoreUrl: sanitizeHref(content.brand.playStoreUrl),
+    },
+    images: {
+      homeHero: sanitizeMediaUrl(images.homeHero, DEFAULT_IMAGES.homeHero),
+      homeSection: sanitizeMediaUrl(
+        images.homeSection,
+        DEFAULT_IMAGES.homeSection
+      ),
+      aboutHero: sanitizeMediaUrl(images.aboutHero, DEFAULT_IMAGES.aboutHero),
+      gotukersHero: sanitizeMediaUrl(
+        images.gotukersHero,
+        DEFAULT_IMAGES.gotukersHero
+      ),
+      gotukersFeature: sanitizeMediaUrl(
+        images.gotukersFeature,
+        DEFAULT_IMAGES.gotukersFeature
+      ),
+      guidesHero: sanitizeMediaUrl(
+        images.guidesHero,
+        DEFAULT_IMAGES.guidesHero
+      ),
     },
     nav: {
       pt: mapNav(content.nav.pt),

@@ -6,10 +6,12 @@ Marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand tuk-tuk mobili
 
 - Public site: Home, GoTukers, Guides, About, Contact (PT + EN)
 - SEO: metadata, Open Graph, Twitter cards, `sitemap.xml`, `robots.txt`, JSON-LD, hreflang
-- `/admin` editor with email auth (`@gotuk.pt` or `@frotaweb.com`) + verification email
-- OpenAI when `OPENAI_API_KEY` is set; otherwise mock content edits
-- **Cloudflare D1** for Studio accounts (local SQLite file when developing with `npm run dev`)
+- `/admin` Studio with email auth (`@gotuk.pt` or `@frotaweb.com`) + verification email
+- **Lovable hybrid**: Studio keeps GoTuk auth + D1; chat/preview runs through the Lovable API (`LOVABLE_API_KEY`)
+- **Cloudflare D1** for Studio accounts + per-user Lovable project mapping (local SQLite with `npm run dev`)
+- Studio chat **image attachments** (local `.data/uploads` or Cloudflare R2 `gotuk-media`)
 - Cloudflare Workers deploy via OpenNext (`npm run deploy:cf`)
+- Static marketing pages remain in this repo for SEO until you publish from Lovable
 
 ## Deploy on Cloudflare (`web.gotuk.pt`)
 
@@ -19,13 +21,14 @@ Marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand tuk-tuk mobili
 npx wrangler login
 ```
 
-### 2. Create D1
+### 2. Create D1 + R2 media bucket
 
 ```bash
 npx wrangler d1 create gotuk
+npx wrangler r2 bucket create gotuk-media
 ```
 
-Copy the returned `database_id` into [`wrangler.jsonc`](wrangler.jsonc) (replace `local-gotuk-placeholder`).
+Copy the D1 `database_id` into [`wrangler.jsonc`](wrangler.jsonc). The R2 bucket name must match `gotuk-media` (binding `MEDIA`) for Studio image uploads on Cloudflare. Locally, uploads go to `.data/uploads/` without R2.
 
 ### 3. Migrate + secrets
 
@@ -34,10 +37,12 @@ npm run migrate:remote
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put RESEND_API_KEY
 npx wrangler secret put EMAIL_FROM
-npx wrangler secret put OPENAI_API_KEY   # optional
+npx wrangler secret put LOVABLE_API_KEY  # required for Studio chat/preview
+# optional: npx wrangler secret put OPENAI_API_KEY
+# optional var: LOVABLE_WORKSPACE_ID in wrangler.jsonc
 ```
 
-Studio also applies schema with `CREATE TABLE IF NOT EXISTS` on first D1 use (so new tables like `password_reset_tokens` appear without a manual migrate). Prefer `npm run migrate:remote` in CI/deploy so Wrangler’s migration history stays in sync.
+Studio also applies schema with `CREATE TABLE IF NOT EXISTS` on first D1 use (so new tables like `lovable_projects` appear without a manual migrate). Prefer `npm run migrate:remote` in CI/deploy so Wrangler’s migration history stays in sync.
 
 `APP_URL` is already `https://web.gotuk.pt` in `wrangler.jsonc`.
 
@@ -90,9 +95,13 @@ npm run preview:cf
 - Forgot password sends a one-hour reset link to `/admin/reset`.
 - Login / register / forgot / reset / generate are rate-limited (D1-backed in production).
 
-## Content edits
+## Studio + Lovable
 
-Editors use `/admin` chat, then **Export JSON** and replace [`content/site.json`](content/site.json) for permanent updates (commit + redeploy).
+1. Create a Lovable workspace API key (Business/Enterprise).
+2. Set `LOVABLE_API_KEY` locally and as a Cloudflare Worker secret.
+3. Open `/admin`, sign in, and chat — the right pane embeds the Lovable preview for that account’s project (stored in D1 `lovable_projects`).
+
+Without `LOVABLE_API_KEY`, Studio still loads but chat stays in mock mode.
 
 ## Scripts
 

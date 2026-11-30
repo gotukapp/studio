@@ -13,10 +13,11 @@ export function GotukersPage({ locale }: { locale: Locale }) {
     <>
       <section className="relative min-h-[70svh] overflow-hidden bg-[#1a1a1a]">
         <Image
-          src="/gotuk/launch.jpg"
+          src={content.images.gotukersHero}
           alt=""
           fill
           priority
+          unoptimized={content.images.gotukersHero.startsWith("/api/media/")}
           className="object-cover opacity-55"
           sizes="100vw"
         />
@@ -61,9 +62,12 @@ export function GotukersPage({ locale }: { locale: Locale }) {
         <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-center">
           <div className="relative mx-auto aspect-square w-full max-w-md">
             <Image
-              src="/gotuk/tuk.webp"
+              src={content.images.gotukersFeature}
               alt="GoTuk tuk-tuk"
               fill
+              unoptimized={content.images.gotukersFeature.startsWith(
+                "/api/media/"
+              )}
               className="object-contain"
               sizes="400px"
             />

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { sanitizeSiteContent } from "@/lib/safe-urls";
 import { CONTENT_STORAGE_KEY } from "@/lib/site-types";
 import type { SiteContent } from "@/lib/site-types";
 
@@ -34,7 +35,7 @@ export function ContentProvider({
     try {
       const raw = localStorage.getItem(CONTENT_STORAGE_KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as SiteContent;
+      const parsed = sanitizeSiteContent(JSON.parse(raw) as SiteContent);
       setContentState(parsed);
       setHasOverride(true);
     } catch {

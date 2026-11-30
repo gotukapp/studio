@@ -14,10 +14,11 @@ export function HomePage({ locale }: { locale: Locale }) {
     <>
       <section className="relative min-h-[100svh] overflow-hidden">
         <Image
-          src="/gotuk/hero.webp"
+          src={content.images.homeHero}
           alt=""
           fill
           priority
+          unoptimized={content.images.homeHero.startsWith("/api/media/")}
           className="object-cover object-[center_30%]"
           sizes="100vw"
         />
@@ -91,9 +92,10 @@ export function HomePage({ locale }: { locale: Locale }) {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-2 md:px-8">
           <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem]">
             <Image
-              src="/gotuk/section.webp"
+              src={content.images.homeSection}
               alt=""
               fill
+              unoptimized={content.images.homeSection.startsWith("/api/media/")}
               className="object-cover"
               sizes="(max-width: 768px) 100vw, 50vw"
             />

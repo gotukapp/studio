@@ -12,10 +12,32 @@ function clone<T>(value: T): T {
 
 export function mockEditContent(
   prompt: string,
-  current: SiteContent
+  current: SiteContent,
+  attachments: Array<{ url: string }> = []
 ): ContentGenerateResponse {
   const next = clone(current);
   const text = prompt.toLowerCase();
+
+  if (attachments[0]?.url) {
+    const url = attachments[0].url;
+    if (text.includes("section") || text.includes("secção") || text.includes("secao")) {
+      next.images.homeSection = url;
+    } else if (text.includes("about") || text.includes("sobre")) {
+      next.images.aboutHero = url;
+    } else if (text.includes("gotuker") || text.includes("tuk")) {
+      next.images.gotukersHero = url;
+    } else if (text.includes("guide") || text.includes("guia")) {
+      next.images.guidesHero = url;
+    } else {
+      next.images.homeHero = url;
+    }
+    return {
+      content: next,
+      assistantMessage:
+        "Atualizei a imagem do site com o anexo (modo mock — sem OpenAI).",
+      mode: "mock",
+    };
+  }
 
   if (
     text.includes("amarelo") ||

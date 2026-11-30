@@ -4,6 +4,15 @@ export type NavItem = { href: string; label: string };
 
 export type TextBlock = { title: string; body: string };
 
+export type SiteImages = {
+  homeHero: string;
+  homeSection: string;
+  aboutHero: string;
+  gotukersHero: string;
+  gotukersFeature: string;
+  guidesHero: string;
+};
+
 export type SiteContent = {
   brand: {
     name: string;
@@ -15,6 +24,7 @@ export type SiteContent = {
     playStoreUrl: string;
     partnerName: string;
   };
+  images: SiteImages;
   seo: Record<
     Locale,
     { title: string; description: string; keywords: string[] }
