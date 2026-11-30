@@ -2,13 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppVersion } from "@/components/app-version";
 import { ChatPanel } from "@/components/chat-panel";
-import { ContentProvider, useSiteContent } from "@/components/site/content-provider";
-import { HomePage } from "@/components/site/home-page";
-import { getDefaultContent } from "@/lib/site-content";
-import type { SiteContent } from "@/lib/site-types";
 import type { ChatAttachment, ChatMessage } from "@/lib/types";
 
 function createId() {
@@ -18,107 +14,209 @@ function createId() {
   return `msg-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function StudioInner({
+type LovableBootstrap = {
+  configured?: boolean;
+  mode?: string;
+  projectId?: string | null;
+  previewUrl?: string | null;
+  embedUrl?: string | null;
+  pendingMessageId?: string | null;
+  assistantMessage?: string;
+  error?: string;
+};
+
+type LovableTurn = {
+  configured?: boolean;
+  mode?: string;
+  status?: string;
+  terminal?: boolean;
+  projectId?: string;
+  messageId?: string;
+  threadId?: string;
+  assistantMessage?: string | null;
+  previewUrl?: string | null;
+  embedUrl?: string | null;
+  error?: string | null;
+};
+
+async function pollUntilDone(
+  messageId: string,
+  threadId: string | undefined,
+  onTick?: (data: LovableTurn) => void
+) {
+  const started = Date.now();
+  while (Date.now() - started < 10 * 60_000) {
+    const params = new URLSearchParams({ messageId });
+    if (threadId) params.set("threadId", threadId);
+    const response = await fetch(`/api/studio/lovable/status?${params}`);
+    const data = (await response.json()) as LovableTurn;
+    onTick?.(data);
+    if (!response.ok) {
+      throw new Error(data.error || "Failed to poll Lovable status");
+    }
+    if (data.terminal) return data;
+  }
+  throw new Error("Timed out waiting for Lovable");
+}
+
+export function StudioWorkspace({
   viewer,
 }: {
   viewer: { name: string; email: string };
 }) {
   const router = useRouter();
-  const { content, setContent, resetContent, hasOverride } = useSiteContent();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: createId(),
       role: "assistant",
       content:
-        "Este é o Studio GoTuk. Pede alterações de copy, SEO, CTAs ou tom — eu atualizo o site completo (PT e EN).",
+        "A carregar o Studio Lovable… o preview à direita mostra o site gerado no Lovable.",
     },
   ]);
   const [error, setError] = useState<string | null>(null);
   const [modeLabel, setModeLabel] = useState<string | undefined>();
   const [isGenerating, setIsGenerating] = useState(false);
-  const [, startTransition] = useTransition();
-  const [previewLocale, setPreviewLocale] = useState<"pt" | "en">("pt");
+  const [bootstrapping, setBootstrapping] = useState(true);
+  const [embedUrl, setEmbedUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
 
-  const previewKey = useMemo(
-    () => content.home[previewLocale].heroTitle,
-    [content, previewLocale]
-  );
+  const applyPreview = useCallback((data: {
+    embedUrl?: string | null;
+    previewUrl?: string | null;
+    projectId?: string | null;
+  }) => {
+    if (data.projectId) setProjectId(data.projectId);
+    if (data.embedUrl) setEmbedUrl(data.embedUrl);
+    else if (data.previewUrl) setEmbedUrl(data.previewUrl);
+    if (data.previewUrl) setPreviewUrl(data.previewUrl);
+  }, []);
 
-  async function generate(nextMessages: ChatMessage[], current: SiteContent) {
-    setIsGenerating(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: nextMessages.map(
-            ({ role, content: text, attachments }) => ({
-              role,
-              content: text,
-              attachments:
-                role === "user" && attachments?.length
-                  ? attachments.map(({ url, contentType, name }) => ({
-                      url,
-                      contentType,
-                      name,
-                    }))
-                  : undefined,
-            })
-          ),
-          content: current,
-        }),
-      });
-      const data = (await response.json()) as {
-        content?: SiteContent;
-        assistantMessage?: string;
-        mode?: "openai" | "mock";
-        error?: string;
-      };
-      if (!response.ok) throw new Error(data.error || "Generation failed");
-      if (!data.content) throw new Error("No content returned");
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setBootstrapping(true);
+      setError(null);
+      try {
+        const response = await fetch("/api/studio/lovable");
+        const data = (await response.json()) as LovableBootstrap;
+        if (cancelled) return;
+        if (!response.ok) throw new Error(data.error || "Bootstrap failed");
 
-      startTransition(() => {
-        setContent(data.content as SiteContent);
-        setModeLabel(data.mode === "openai" ? "OpenAI" : "Mock editor");
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: createId(),
-            role: "assistant",
-            content: data.assistantMessage || "Conteúdo atualizado.",
-          },
-        ]);
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
-      setIsGenerating(false);
-    }
-  }
+        setModeLabel(
+          data.mode === "lovable"
+            ? "Lovable"
+            : data.mode === "mock"
+              ? "Mock (no key)"
+              : data.mode
+        );
+        applyPreview(data);
+        if (data.assistantMessage) {
+          setMessages([
+            {
+              id: createId(),
+              role: "assistant",
+              content: data.assistantMessage,
+            },
+          ]);
+        }
 
-  function handleSend(prompt: string, attachments: ChatAttachment[] = []) {
+        if (data.pendingMessageId) {
+          setIsGenerating(true);
+          const done = await pollUntilDone(data.pendingMessageId, undefined);
+          if (cancelled) return;
+          applyPreview(done);
+          if (done.assistantMessage) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: createId(),
+                role: "assistant",
+                content: done.assistantMessage as string,
+              },
+            ]);
+          }
+          if (done.error) setError(done.error);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Bootstrap failed");
+        }
+      } finally {
+        if (!cancelled) {
+          setBootstrapping(false);
+          setIsGenerating(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [applyPreview]);
+
+  async function handleSend(prompt: string, attachments: ChatAttachment[] = []) {
     const userMessage: ChatMessage = {
       id: createId(),
       role: "user",
       content: prompt,
       attachments: attachments.length ? attachments : undefined,
     };
-    const nextMessages = [...messages, userMessage];
-    setMessages(nextMessages);
-    void generate(nextMessages, content);
-  }
+    setMessages((prev) => [...prev, userMessage]);
+    setIsGenerating(true);
+    setError(null);
 
-  function exportJson() {
-    const blob = new Blob([JSON.stringify(content, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "gotuk-site.json";
-    anchor.click();
-    URL.revokeObjectURL(url);
+    try {
+      const response = await fetch("/api/studio/lovable", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: prompt,
+          attachments: attachments.map(({ url, contentType, name }) => ({
+            url,
+            contentType,
+            name,
+          })),
+        }),
+      });
+      const data = (await response.json()) as LovableTurn;
+      if (!response.ok && data.status !== "pending") {
+        throw new Error(data.error || "Lovable request failed");
+      }
+
+      setModeLabel(
+        data.mode === "lovable"
+          ? "Lovable"
+          : data.mode === "mock"
+            ? "Mock (no key)"
+            : modeLabel
+      );
+
+      let finalTurn = data;
+      if (data.status === "pending" && data.messageId) {
+        finalTurn = await pollUntilDone(data.messageId, data.threadId, (tick) => {
+          if (tick.embedUrl || tick.previewUrl) applyPreview(tick);
+        });
+      }
+
+      applyPreview(finalTurn);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: createId(),
+          role: "assistant",
+          content:
+            finalTurn.assistantMessage ||
+            (finalTurn.status === "completed"
+              ? "Projeto atualizado no Lovable."
+              : `Estado Lovable: ${finalTurn.status || "unknown"}`),
+        },
+      ]);
+      if (finalTurn.error) setError(finalTurn.error);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setIsGenerating(false);
+    }
   }
 
   return (
@@ -130,40 +228,31 @@ function StudioInner({
           </p>
           <p className="text-[11px] text-black/55">
             Signed in as {viewer.name}
-            {viewer.email ? ` · ${viewer.email}` : ""} · edits stay in this
-            browser
+            {viewer.email ? ` · ${viewer.email}` : ""} · powered by Lovable
           </p>
           <AppVersion className="mt-1 block" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPreviewLocale((v) => (v === "pt" ? "en" : "pt"))}
-            className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium"
-          >
-            Preview {previewLocale.toUpperCase()}
-          </button>
-          <button
-            type="button"
-            onClick={exportJson}
-            className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium"
-          >
-            Export JSON
-          </button>
-          {hasOverride ? (
-            <button
-              type="button"
-              onClick={resetContent}
+          {previewUrl ? (
+            <a
+              href={previewUrl}
+              target="_blank"
+              rel="noreferrer"
               className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium"
             >
-              Reset
-            </button>
+              Open preview
+            </a>
+          ) : null}
+          {projectId ? (
+            <span className="hidden rounded-full border border-black/10 bg-white px-3 py-1.5 text-[10px] text-black/55 md:inline">
+              {projectId.slice(0, 12)}…
+            </span>
           ) : null}
           <Link
             href="/pt"
             className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium"
           >
-            Ver site
+            Site estático
           </Link>
           <button
             type="button"
@@ -182,30 +271,36 @@ function StudioInner({
         <section className="min-h-0 border-b border-black/10 lg:border-r lg:border-b-0">
           <ChatPanel
             messages={messages}
-            isGenerating={isGenerating}
+            isGenerating={isGenerating || bootstrapping}
             modeLabel={modeLabel}
             error={error}
             onSend={handleSend}
           />
         </section>
-        <section className="min-h-0 overflow-auto bg-white" key={previewKey}>
-          <div className="pointer-events-none origin-top scale-[0.92] md:scale-100">
-            <HomePage locale={previewLocale} />
-          </div>
+        <section className="relative min-h-0 overflow-hidden bg-[#e8e4da]">
+          {embedUrl ? (
+            <iframe
+              title="Lovable preview"
+              src={embedUrl}
+              className="h-full w-full border-0 bg-white"
+              allow="clipboard-read; clipboard-write"
+            />
+          ) : (
+            <div className="grid h-full place-items-center px-6 text-center">
+              <div>
+                <p className="font-[family-name:var(--font-display)] text-2xl font-semibold text-[#1a1a1a]">
+                  {bootstrapping ? "A preparar preview…" : "Sem preview ainda"}
+                </p>
+                <p className="mt-2 max-w-md text-sm text-black/55">
+                  {bootstrapping
+                    ? "A criar ou ligar o projeto Lovable desta conta."
+                    : "Envia uma mensagem no chat ou configura LOVABLE_API_KEY."}
+                </p>
+              </div>
+            </div>
+          )}
         </section>
       </div>
     </div>
-  );
-}
-
-export function StudioWorkspace({
-  viewer,
-}: {
-  viewer: { name: string; email: string };
-}) {
-  return (
-    <ContentProvider initial={getDefaultContent()}>
-      <StudioInner viewer={viewer} />
-    </ContentProvider>
   );
 }
