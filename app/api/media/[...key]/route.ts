@@ -10,14 +10,12 @@ export async function GET(_request: Request, context: RouteContext) {
     return new Response("Not found", { status: 404 });
   }
 
-  return new Response(
-    new Blob([object.bytes], { type: object.contentType }),
-    {
-      status: 200,
-      headers: {
-        "content-type": object.contentType,
-        "cache-control": "public, max-age=31536000, immutable",
-      },
-    }
-  );
+  const body = Uint8Array.from(object.bytes);
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "content-type": object.contentType,
+      "cache-control": "public, max-age=31536000, immutable",
+    },
+  });
 }
