@@ -7,11 +7,11 @@ Marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand tuk-tuk mobili
 - Public site: Home, GoTukers, Guides, About, Contact (PT + EN)
 - SEO: metadata, Open Graph, Twitter cards, `sitemap.xml`, `robots.txt`, JSON-LD, hreflang
 - `/admin` editor with email auth (`@gotuk.pt` or `@frotaweb.com`) + verification email
-- OpenAI when `OPENAI_API_KEY` is set; otherwise mock content edits
-- **GitHub pull → edit → push** for `content/site.json` when `GITHUB_TOKEN` is set (Contents API; no git binary on Workers)
-- **Cloudflare D1** for Studio accounts (local SQLite file when developing with `npm run dev`)
+- **Preferred coding backend:** [`coder/`](coder/) Agent SDK agent + Cloud Agents (full Grok VM: git/shell/Node/PRs on `gotukapp/studio`) via `STUDIO_AGENT_URL`
+- Fallbacks when the agent URL is unset: OpenAI/`mock` JSON editor, or GitHub Contents pull/edit/push of `content/site.json`
+- **Cloudflare D1** for Studio accounts + agent session tokens (local SQLite with `npm run dev`)
 - Studio chat **image attachments** (local `.data/uploads` or Cloudflare R2 `gotuk-media`)
-- Cloudflare Workers deploy via OpenNext (`npm run deploy:cf`)
+- Cloudflare Workers deploy via OpenNext (`npm run deploy:cf`) — Workers stay the auth/UI edge; heavy coding runs in the Grok env
 
 ## Deploy on Cloudflare (`web.gotuk.pt`)
 
@@ -95,15 +95,19 @@ npm run preview:cf
 - Forgot password sends a one-hour reset link to `/admin/reset`.
 - Login / register / forgot / reset / generate are rate-limited (D1-backed in production).
 
-## Content edits (Studio → git)
+## Architecture (Lovable-like)
 
-With `GITHUB_TOKEN` (contents:write) and `GITHUB_REPO` (default `gotukapp/studio`):
+```
+Studio UI (/admin)  →  Worker /api/generate  →  coder Agent SDK (HTTP)
+                                              →  Cloud Agent VM on gotukapp/studio
+                                                 (clone, edit, run, push, PR)
+```
 
-1. Studio pulls `content/site.json` from `GITHUB_EDIT_BRANCH` (default `studio/edits`, created from `main` if missing)
-2. AI applies the edit
-3. Studio commits and pushes the file back to that branch
+1. `cd coder && npx @grok/agent-sdk login && npx @grok/agent-sdk dev` (or deploy)
+2. Set `STUDIO_AGENT_URL` (and optional `STUDIO_AGENT_TOKEN`) on the Worker
+3. Chat in `/admin` — replies come from the coder; repo work runs in a full Cloud Agent env
 
-Open a PR from `studio/edits` → `main` when you want production. Without the token, edits stay in the browser (export JSON still works).
+Thin GitHub Contents / OpenAI JSON paths remain as fallbacks only.
 
 ## Scripts
 

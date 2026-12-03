@@ -15,6 +15,10 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { sanitizeSiteContent } from "@/lib/safe-urls";
 import { getDefaultContent } from "@/lib/site-content";
 import type { SiteContent } from "@/lib/site-types";
+import {
+  isStudioAgentConfigured,
+  runStudioAgentTurn,
+} from "@/lib/studio-agent-client";
 
 const SITE_JSON_PATH = "content/site.json";
 
@@ -198,10 +202,52 @@ export async function POST(request: Request) {
     return Response.json({ error: "prompt is empty" }, { status: 400 });
   }
 
+  // Preferred path: full Grok/Agent SDK env (Cloud Agents on the repo).
+  if (isStudioAgentConfigured()) {
+    try {
+      const attachmentNote =
+        latestAttachments.length > 0
+          ? `\n\nAttachments: ${latestAttachments.map((a) => a.url).join(", ")}`
+          : "";
+      const agent = await runStudioAgentTurn({
+        userId: user.id,
+        message: (latest || "Continue the website edit.") + attachmentNote,
+      });
+      return Response.json(
+        {
+          mode: agent.mode,
+          assistantMessage: agent.assistantMessage,
+          // Keep current browser preview until the Cloud Agent PR is merged/deployed.
+          content: sanitizeSiteContent(
+            looksLikeSiteContent(body.content)
+              ? body.content
+              : getDefaultContent()
+          ),
+          sessionId: agent.sessionId,
+        },
+        { headers: { "cache-control": "private, no-store" } }
+      );
+    } catch (error) {
+      console.error("Studio agent turn failed", error);
+      return Response.json(
+        {
+          error: `Studio agent failed: ${
+            error instanceof Error ? error.message.slice(0, 300) : "unknown"
+          }`,
+        },
+        {
+          status: 502,
+          headers: { "cache-control": "private, no-store" },
+        }
+      );
+    }
+  }
+
   let current = sanitizeSiteContent(
     looksLikeSiteContent(body.content) ? body.content : getDefaultContent()
   );
 
+  // Fallback: GitHub Contents API pull/edit/push of content/site.json.
   // When GitHub is configured, prefer the file on the edit branch as source of truth.
   let gitBase: { branch: string; sha?: string } | null = null;
   if (isGithubConfigured()) {
@@ -283,7 +329,7 @@ export async function POST(request: Request) {
       git = {
         repo: githubRepoSlug(),
         branch: commit.branch,
-        path: commit.path,
+        path: commit.paths[0] || SITE_JSON_PATH,
         commitSha: commit.commitSha,
         htmlUrl: commit.htmlUrl,
       };

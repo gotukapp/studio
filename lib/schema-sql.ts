@@ -30,4 +30,10 @@ export const SCHEMA_STATEMENTS = [
 )`,
   `create index if not exists password_reset_tokens_user_idx
   on password_reset_tokens (user_id)`,
+  `create table if not exists studio_agent_sessions (
+  user_id text primary key references users (id) on delete cascade,
+  session_id text not null,
+  continuation_token text not null,
+  updated_at text not null default (datetime('now'))
+)`,
 ] as const;

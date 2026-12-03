@@ -1,20 +1,26 @@
 /**
- * Server-side GitHub Contents API helpers.
- * Workers can't run `git clone`; we fetch files and commit via the API instead.
+ * Server-side GitHub helpers for Studio.
+ * Workers can't run `git clone`; we fetch files and commit via the Git Data API.
  */
 
 export type RepoFile = {
   path: string;
   content: string;
-  sha: string;
+  sha?: string;
 };
 
 export type CommitResult = {
-  path: string;
   branch: string;
   commitSha: string;
   htmlUrl: string;
-  contentUrl: string;
+  paths: string[];
+};
+
+export type TreeEntry = {
+  path: string;
+  type: "blob" | "tree";
+  sha: string;
+  size?: number;
 };
 
 function requireToken() {
@@ -56,7 +62,9 @@ function parseRepo(slug: string) {
 async function gh<T>(
   path: string,
   init: RequestInit = {}
-): Promise<{ ok: true; status: number; data: T } | { ok: false; status: number; error: string }> {
+): Promise<
+  { ok: true; status: number; data: T } | { ok: false; status: number; error: string }
+> {
   const response = await fetch(`https://api.github.com${path}`, {
     ...init,
     headers: {
@@ -94,6 +102,67 @@ function encodePath(path: string) {
     .join("/");
 }
 
+export function encodeBase64(text: string) {
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(text, "utf8").toString("base64");
+  }
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+export function decodeBase64(b64: string) {
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(b64, "base64").toString("utf8");
+  }
+  const binary = atob(b64);
+  const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/** Paths the Studio agent may read/write. */
+export function isEditablePath(path: string) {
+  const normalized = path.replace(/^\/+/, "");
+  if (!normalized || normalized.includes("..")) return false;
+  const denied = [
+    /^node_modules\//,
+    /^\.git\//,
+    /^\.data\//,
+    /^migrations\//,
+    /^wrangler\./,
+    /^package-lock\.json$/,
+    /^lib\/auth/,
+    /^lib\/db/,
+    /^lib\/github/,
+    /^lib\/schema/,
+    /^cursor\//,
+    /^\.env/,
+  ];
+  if (denied.some((re) => re.test(normalized))) return false;
+
+  const allowed = [
+    /^content\//,
+    /^components\/site\//,
+    /^components\/ui\//,
+    /^components\/chat-panel\.tsx$/,
+    /^components\/studio-workspace\.tsx$/,
+    /^components\/app-version\.tsx$/,
+    /^app\//,
+    /^public\/gotuk\//,
+    /^lib\/site-/,
+    /^lib\/prompts\.ts$/,
+    /^lib\/seo\.ts$/,
+    /^lib\/safe-urls\.ts$/,
+    /^lib\/media-urls\.ts$/,
+    /^lib\/types\.ts$/,
+    /^lib\/utils\.ts$/,
+    /^AGENTS\.md$/,
+    /^README\.md$/,
+  ];
+  return allowed.some((re) => re.test(normalized));
+}
+
 export async function getRepoFile(
   path: string,
   branch = githubEditBranch()
@@ -122,7 +191,6 @@ export async function getRepoFile(
   return { path: result.data.path, content: decoded, sha: result.data.sha };
 }
 
-/** Ensure edit branch exists (created from base when missing). */
 export async function ensureEditBranch() {
   const { owner, repo } = parseRepo(githubRepoSlug());
   const edit = githubEditBranch();
@@ -156,60 +224,144 @@ export async function ensureEditBranch() {
   return { branch: edit, sha: created.data.object.sha };
 }
 
+export async function listEditableTree(
+  branch = githubEditBranch()
+): Promise<TreeEntry[]> {
+  const { owner, repo } = parseRepo(githubRepoSlug());
+  const ref = await gh<{ object: { sha: string } }>(
+    `/repos/${owner}/${repo}/git/ref/heads/${encodePath(branch)}`
+  );
+  if (!ref.ok) throw new Error(ref.error);
+
+  const commit = await gh<{ tree: { sha: string } }>(
+    `/repos/${owner}/${repo}/git/commits/${ref.data.object.sha}`
+  );
+  if (!commit.ok) throw new Error(commit.error);
+
+  const tree = await gh<{
+    tree: Array<{ path?: string; type?: string; sha: string; size?: number }>;
+  }>(
+    `/repos/${owner}/${repo}/git/trees/${commit.data.tree.sha}?recursive=1`
+  );
+  if (!tree.ok) throw new Error(tree.error);
+
+  return (tree.data.tree || [])
+    .filter(
+      (entry) =>
+        entry.type === "blob" &&
+        typeof entry.path === "string" &&
+        isEditablePath(entry.path) &&
+        (entry.size ?? 0) < 120_000
+    )
+    .map((entry) => ({
+      path: entry.path as string,
+      type: "blob" as const,
+      sha: entry.sha,
+      size: entry.size,
+    }));
+}
+
+/** Load a batch of text files (skips binaries / oversized). */
+export async function readRepoFiles(
+  paths: string[],
+  branch = githubEditBranch()
+): Promise<RepoFile[]> {
+  const unique = [...new Set(paths.filter(isEditablePath))].slice(0, 40);
+  const files: RepoFile[] = [];
+  for (const path of unique) {
+    const file = await getRepoFile(path, branch);
+    if (!file) continue;
+    if (file.content.includes("\u0000")) continue;
+    if (file.content.length > 100_000) continue;
+    files.push(file);
+  }
+  return files;
+}
+
 export async function commitRepoFile(input: {
   path: string;
   content: string;
   message: string;
   branch?: string;
 }): Promise<CommitResult> {
+  return commitRepoFiles({
+    files: [{ path: input.path, content: input.content }],
+    message: input.message,
+    branch: input.branch,
+  });
+}
+
+/** Create one commit with many file updates via Git Data API. */
+export async function commitRepoFiles(input: {
+  files: Array<{ path: string; content: string }>;
+  message: string;
+  branch?: string;
+}): Promise<CommitResult> {
   const branch = input.branch || githubEditBranch();
-  await ensureEditBranch();
-
+  const head = await ensureEditBranch();
   const { owner, repo } = parseRepo(githubRepoSlug());
-  const existing = await getRepoFile(input.path, branch);
 
-  const result = await gh<{
-    content: { html_url: string; path: string; sha: string };
-    commit: { sha: string; html_url: string };
-  }>(`/repos/${owner}/${repo}/contents/${encodePath(input.path)}`, {
-    method: "PUT",
+  const files = input.files.filter((f) => isEditablePath(f.path));
+  if (files.length === 0) {
+    throw new Error("No editable files to commit");
+  }
+
+  const blobs: Array<{ path: string; sha: string; mode: string; type: string }> =
+    [];
+  for (const file of files) {
+    const blob = await gh<{ sha: string }>(`/repos/${owner}/${repo}/git/blobs`, {
+      method: "POST",
+      body: JSON.stringify({
+        content: encodeBase64(file.content),
+        encoding: "base64",
+      }),
+    });
+    if (!blob.ok) throw new Error(`blob ${file.path}: ${blob.error}`);
+    blobs.push({
+      path: file.path,
+      sha: blob.data.sha,
+      mode: "100644",
+      type: "blob",
+    });
+  }
+
+  const headCommit = await gh<{ tree: { sha: string }; sha: string }>(
+    `/repos/${owner}/${repo}/git/commits/${head.sha}`
+  );
+  if (!headCommit.ok) throw new Error(headCommit.error);
+
+  const tree = await gh<{ sha: string }>(`/repos/${owner}/${repo}/git/trees`, {
+    method: "POST",
     body: JSON.stringify({
-      message: input.message,
-      content: encodeBase64(input.content),
-      branch,
-      ...(existing ? { sha: existing.sha } : {}),
+      base_tree: headCommit.data.tree.sha,
+      tree: blobs,
     }),
   });
+  if (!tree.ok) throw new Error(tree.error);
 
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
+  const commit = await gh<{ sha: string; html_url: string }>(
+    `/repos/${owner}/${repo}/git/commits`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        message: input.message,
+        tree: tree.data.sha,
+        parents: [headCommit.data.sha],
+      }),
+    }
+  );
+  if (!commit.ok) throw new Error(commit.error);
+
+  const updated = await gh(`/repos/${owner}/${repo}/git/refs/heads/${encodePath(branch)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ sha: commit.data.sha, force: false }),
+  });
+  if (!updated.ok) throw new Error(updated.error);
 
   return {
-    path: result.data.content.path,
     branch,
-    commitSha: result.data.commit.sha,
-    htmlUrl: result.data.commit.html_url,
-    contentUrl: result.data.content.html_url,
+    commitSha: commit.data.sha,
+    htmlUrl: commit.data.html_url,
+    paths: files.map((f) => f.path),
   };
-}
-
-function encodeBase64(text: string) {
-  // Workers + Node
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(text, "utf8").toString("base64");
-  }
-  const bytes = new TextEncoder().encode(text);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-function decodeBase64(b64: string) {
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(b64, "base64").toString("utf8");
-  }
-  const binary = atob(b64);
-  const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
 }

@@ -30,7 +30,7 @@ function StudioInner({
       id: createId(),
       role: "assistant",
       content:
-        "Este é o Studio GoTuk. Pede alterações de copy, SEO, CTAs ou tom — eu atualizo o site (PT e EN) e, com GITHUB_TOKEN, faço pull/push de content/site.json no repositório.",
+        "Este é o Studio GoTuk. Com STUDIO_AGENT_URL ativo, as alterações correm num ambiente Grok completo (Cloud Agent no repositório). Sem isso, uso o editor local / GitHub Contents.",
     },
   ]);
   const [error, setError] = useState<string | null>(null);
@@ -99,22 +99,26 @@ function StudioInner({
       const data = (await response.json()) as {
         content?: SiteContent;
         assistantMessage?: string;
-        mode?: "openai" | "mock" | "github";
+        mode?: "openai" | "mock" | "github" | "agent";
         error?: string;
         gitError?: string;
         git?: { htmlUrl?: string; commitSha?: string; branch?: string };
       };
       if (!response.ok) throw new Error(data.error || "Generation failed");
-      if (!data.content) throw new Error("No content returned");
+      if (!data.content && data.mode !== "agent") {
+        throw new Error("No content returned");
+      }
 
       startTransition(() => {
-        setContent(data.content as SiteContent);
+        if (data.content) setContent(data.content as SiteContent);
         setModeLabel(
-          data.mode === "github"
-            ? "GitHub"
-            : data.mode === "openai"
-              ? "OpenAI"
-              : "Mock editor"
+          data.mode === "agent"
+            ? "Grok env"
+            : data.mode === "github"
+              ? "GitHub"
+              : data.mode === "openai"
+                ? "OpenAI"
+                : "Mock editor"
         );
         if (data.git?.htmlUrl) setLastCommitUrl(data.git.htmlUrl);
         setMessages((prev) => [
