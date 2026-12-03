@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { AppVersion } from "@/components/app-version";
 import { ChatPanel } from "@/components/chat-panel";
 import { ContentProvider, useSiteContent } from "@/components/site/content-provider";
@@ -30,7 +30,7 @@ function StudioInner({
       id: createId(),
       role: "assistant",
       content:
-        "Este é o Studio GoTuk. Pede alterações de copy, SEO, CTAs ou tom — eu atualizo o site completo (PT e EN).",
+        "Este é o Studio GoTuk. Pede alterações de copy, SEO, CTAs ou tom — eu atualizo o site (PT e EN) e, com GITHUB_TOKEN, faço pull/push de content/site.json no repositório.",
     },
   ]);
   const [error, setError] = useState<string | null>(null);
@@ -38,11 +38,38 @@ function StudioInner({
   const [isGenerating, setIsGenerating] = useState(false);
   const [, startTransition] = useTransition();
   const [previewLocale, setPreviewLocale] = useState<"pt" | "en">("pt");
+  const [lastCommitUrl, setLastCommitUrl] = useState<string | null>(null);
+  const [repoLabel, setRepoLabel] = useState<string | null>(null);
 
   const previewKey = useMemo(
     () => content.home[previewLocale].heroTitle,
     [content, previewLocale]
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch("/api/studio/repo");
+        const data = (await response.json()) as {
+          configured?: boolean;
+          repo?: string;
+          editBranch?: string;
+        };
+        if (cancelled || !response.ok) return;
+        if (data.configured && data.repo) {
+          setRepoLabel(
+            data.editBranch ? `${data.repo}@${data.editBranch}` : data.repo
+          );
+        }
+      } catch {
+        /* optional status */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function generate(nextMessages: ChatMessage[], current: SiteContent) {
     setIsGenerating(true);
@@ -72,15 +99,24 @@ function StudioInner({
       const data = (await response.json()) as {
         content?: SiteContent;
         assistantMessage?: string;
-        mode?: "openai" | "mock";
+        mode?: "openai" | "mock" | "github";
         error?: string;
+        gitError?: string;
+        git?: { htmlUrl?: string; commitSha?: string; branch?: string };
       };
       if (!response.ok) throw new Error(data.error || "Generation failed");
       if (!data.content) throw new Error("No content returned");
 
       startTransition(() => {
         setContent(data.content as SiteContent);
-        setModeLabel(data.mode === "openai" ? "OpenAI" : "Mock editor");
+        setModeLabel(
+          data.mode === "github"
+            ? "GitHub"
+            : data.mode === "openai"
+              ? "OpenAI"
+              : "Mock editor"
+        );
+        if (data.git?.htmlUrl) setLastCommitUrl(data.git.htmlUrl);
         setMessages((prev) => [
           ...prev,
           {
@@ -90,6 +126,9 @@ function StudioInner({
           },
         ]);
       });
+      if (data.gitError) {
+        setError(`AI ok, but git push failed: ${data.gitError}`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -130,8 +169,8 @@ function StudioInner({
           </p>
           <p className="text-[11px] text-black/55">
             Signed in as {viewer.name}
-            {viewer.email ? ` · ${viewer.email}` : ""} · edits stay in this
-            browser
+            {viewer.email ? ` · ${viewer.email}` : ""}
+            {repoLabel ? ` · ${repoLabel}` : " · local preview"}
           </p>
           <AppVersion className="mt-1 block" />
         </div>
@@ -143,6 +182,16 @@ function StudioInner({
           >
             Preview {previewLocale.toUpperCase()}
           </button>
+          {lastCommitUrl ? (
+            <a
+              href={lastCommitUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium"
+            >
+              Last commit
+            </a>
+          ) : null}
           <button
             type="button"
             onClick={exportJson}

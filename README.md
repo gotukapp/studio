@@ -8,6 +8,7 @@ Marketing site for [GoTuk](https://gotuk.pt) — Lisbon on-demand tuk-tuk mobili
 - SEO: metadata, Open Graph, Twitter cards, `sitemap.xml`, `robots.txt`, JSON-LD, hreflang
 - `/admin` editor with email auth (`@gotuk.pt` or `@frotaweb.com`) + verification email
 - OpenAI when `OPENAI_API_KEY` is set; otherwise mock content edits
+- **GitHub pull → edit → push** for `content/site.json` when `GITHUB_TOKEN` is set (Contents API; no git binary on Workers)
 - **Cloudflare D1** for Studio accounts (local SQLite file when developing with `npm run dev`)
 - Studio chat **image attachments** (local `.data/uploads` or Cloudflare R2 `gotuk-media`)
 - Cloudflare Workers deploy via OpenNext (`npm run deploy:cf`)
@@ -37,6 +38,8 @@ npx wrangler secret put SESSION_SECRET
 npx wrangler secret put RESEND_API_KEY
 npx wrangler secret put EMAIL_FROM
 npx wrangler secret put OPENAI_API_KEY   # optional
+npx wrangler secret put GITHUB_TOKEN     # optional — Studio repo push
+# optional vars: GITHUB_REPO=gotukapp/studio, GITHUB_EDIT_BRANCH=studio/edits
 ```
 
 Studio also applies schema with `CREATE TABLE IF NOT EXISTS` on first D1 use (so new tables like `password_reset_tokens` appear without a manual migrate). Prefer `npm run migrate:remote` in CI/deploy so Wrangler’s migration history stays in sync.
@@ -92,9 +95,15 @@ npm run preview:cf
 - Forgot password sends a one-hour reset link to `/admin/reset`.
 - Login / register / forgot / reset / generate are rate-limited (D1-backed in production).
 
-## Content edits
+## Content edits (Studio → git)
 
-Editors use `/admin` chat, then **Export JSON** and replace [`content/site.json`](content/site.json) for permanent updates (commit + redeploy).
+With `GITHUB_TOKEN` (contents:write) and `GITHUB_REPO` (default `gotukapp/studio`):
+
+1. Studio pulls `content/site.json` from `GITHUB_EDIT_BRANCH` (default `studio/edits`, created from `main` if missing)
+2. AI applies the edit
+3. Studio commits and pushes the file back to that branch
+
+Open a PR from `studio/edits` → `main` when you want production. Without the token, edits stay in the browser (export JSON still works).
 
 ## Scripts
 

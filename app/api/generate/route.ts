@@ -1,5 +1,13 @@
 import OpenAI from "openai";
 import { requireSessionUser } from "@/lib/auth";
+import {
+  commitRepoFile,
+  ensureEditBranch,
+  getRepoFile,
+  githubEditBranch,
+  githubRepoSlug,
+  isGithubConfigured,
+} from "@/lib/github-repo";
 import { mockEditContent } from "@/lib/mock-generate";
 import { buildResponsesEditInput } from "@/lib/openai-edit-input";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
@@ -7,6 +15,8 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { sanitizeSiteContent } from "@/lib/safe-urls";
 import { getDefaultContent } from "@/lib/site-content";
 import type { SiteContent } from "@/lib/site-types";
+
+const SITE_JSON_PATH = "content/site.json";
 
 const MAX_BODY_BYTES = 180_000;
 const MAX_MESSAGES = 12;
@@ -188,9 +198,35 @@ export async function POST(request: Request) {
     return Response.json({ error: "prompt is empty" }, { status: 400 });
   }
 
-  const current = sanitizeSiteContent(
+  let current = sanitizeSiteContent(
     looksLikeSiteContent(body.content) ? body.content : getDefaultContent()
   );
+
+  // When GitHub is configured, prefer the file on the edit branch as source of truth.
+  let gitBase: { branch: string; sha?: string } | null = null;
+  if (isGithubConfigured()) {
+    try {
+      await ensureEditBranch();
+      const remote = await getRepoFile(SITE_JSON_PATH, githubEditBranch());
+      if (remote) {
+        const parsed = JSON.parse(remote.content) as unknown;
+        if (looksLikeSiteContent(parsed)) {
+          current = sanitizeSiteContent(parsed);
+          gitBase = { branch: githubEditBranch(), sha: remote.sha };
+        }
+      } else {
+        gitBase = { branch: githubEditBranch() };
+      }
+    } catch (error) {
+      console.warn("GitHub pull skipped", error);
+    }
+  }
+
+  let result: {
+    content: SiteContent;
+    assistantMessage: string;
+    mode: "openai" | "mock" | "github";
+  };
 
   if (!process.env.OPENAI_API_KEY) {
     const mock = mockEditContent(
@@ -198,27 +234,70 @@ export async function POST(request: Request) {
       current,
       latestAttachments
     );
-    return Response.json(
-      { ...mock, content: sanitizeSiteContent(mock.content) },
-      { headers: { "cache-control": "private, no-store" } }
-    );
+    result = {
+      content: sanitizeSiteContent(mock.content),
+      assistantMessage: mock.assistantMessage,
+      mode: "mock",
+    };
+  } else {
+    try {
+      const generated = await generateWithOpenAI(body.messages, current);
+      result = {
+        content: generated.content,
+        assistantMessage: generated.assistantMessage,
+        mode: "openai",
+      };
+    } catch (error) {
+      console.error("OpenAI generate failed", error);
+      return Response.json(
+        {
+          error: `AI edit failed: ${openaiErrorMessage(error)}`,
+        },
+        {
+          status: 502,
+          headers: { "cache-control": "private, no-store" },
+        }
+      );
+    }
   }
 
-  try {
-    const result = await generateWithOpenAI(body.messages, current);
-    return Response.json(result, {
-      headers: { "cache-control": "private, no-store" },
-    });
-  } catch (error) {
-    console.error("OpenAI generate failed", error);
-    return Response.json(
-      {
-        error: `AI edit failed: ${openaiErrorMessage(error)}`,
-      },
-      {
-        status: 502,
-        headers: { "cache-control": "private, no-store" },
+  let git:
+    | {
+        repo: string;
+        branch: string;
+        path: string;
+        commitSha: string;
+        htmlUrl: string;
       }
-    );
+    | undefined;
+  let gitError: string | undefined;
+
+  if (isGithubConfigured()) {
+    try {
+      const commit = await commitRepoFile({
+        path: SITE_JSON_PATH,
+        content: `${JSON.stringify(result.content, null, 2)}\n`,
+        message: `studio: ${latest.slice(0, 72) || "content update"}`,
+        branch: gitBase?.branch || githubEditBranch(),
+      });
+      git = {
+        repo: githubRepoSlug(),
+        branch: commit.branch,
+        path: commit.path,
+        commitSha: commit.commitSha,
+        htmlUrl: commit.htmlUrl,
+      };
+      result = { ...result, mode: "github" };
+      result.assistantMessage = `${result.assistantMessage} Pushed to ${commit.branch} (${commit.commitSha.slice(0, 7)}).`;
+    } catch (error) {
+      console.error("GitHub push failed", error);
+      gitError =
+        error instanceof Error ? error.message.slice(0, 300) : "GitHub push failed";
+    }
   }
+
+  return Response.json(
+    { ...result, git, gitError },
+    { headers: { "cache-control": "private, no-store" } }
+  );
 }
